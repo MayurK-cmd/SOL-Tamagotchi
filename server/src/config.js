@@ -9,7 +9,6 @@ export const config = {
   coingecko: {
     baseUrl: process.env.COINGECKO_BASE_URL || 'https://api.coingecko.com/api/v3',
     apiKey: process.env.COINGECKO_API_KEY || '',
-    // Demo plan: 100 calls/min. Stay under it.
     maxCallsPerMinute: 60,
     retries: 3
   },
@@ -19,7 +18,26 @@ export const config = {
     tokenMetaTtlMs: 24 * 60 * 60 * 1000,
     searchTtlMs: 10 * 60 * 1000
   },
+  auth: {
+    nonceTtlMs: 5 * 60 * 1000
+  },
   pet: {
-    maxTokens: 3
+    maxTokens: 3,
+    species: ['blob', 'cat', 'frog', 'ghost'],
+    // Stage thresholds in XP.
+    stages: [
+      { name: 'egg', min: 0 },
+      { name: 'baby', min: 100 },
+      { name: 'teen', min: 400 },
+      { name: 'adult', min: 1000 }
+    ],
+    // Mood from weighted 24h basket change (percent).
+    mood: { happyAbove: 2, sadBelow: -2 },
+    // Health 0-100. Falls when volume or liquidity drops.
+    health: { sickBelow: 40 },
+    // XP per refresh, added only on a positive day, capped per day.
+    xp: { perRefresh: 5, capPerDay: 20 },
+    // Death triggers.
+    death: { change24h: -80, liquidityDrop: -90 }
   }
 };

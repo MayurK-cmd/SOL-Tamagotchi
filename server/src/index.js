@@ -2,18 +2,33 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
+import cookieParser from 'cookie-parser';
 import mongoose from 'mongoose';
+import cron from 'node-cron';
 import { config } from './config.js';
 import { healthRouter } from './routes/health.js';
+import { authRouter } from './routes/auth.js';
+import { meRouter } from './routes/me.js';
+import { petsRouter } from './routes/pets.js';
+import { tokensRouter } from './routes/tokens.js';
+import { refreshPets } from './jobs/refreshPets.js';
 
 const app = express();
 
 app.use(helmet());
 app.use(cors({ origin: config.clientOrigin, credentials: true }));
 app.use(express.json());
+app.use(cookieParser());
 app.use(rateLimit({ windowMs: 60_000, limit: 120 }));
 
 app.use('/api', healthRouter);
+app.use('/api', authRouter);
+app.use('/api', meRouter);
+app.use('/api', petsRouter);
+app.use('/api', tokensRouter);
+
+// 404 for unknown API paths.
+app.use((req, res) => res.status(404).json({ error: 'Not found' }));
 
 app.use((err, req, res, next) => {
   // Never leak stack traces.
@@ -26,10 +41,24 @@ async function start() {
     await mongoose.connect(config.mongoUri);
     console.log('MongoDB connected');
   } else {
-    console.warn('MONGODB_URI not set - running without database');
+    // Dev fallback: in-memory MongoDB (no Atlas URI yet). Data is lost on restart.
+    const { default: { MongoMemoryServer } } = await import('mongodb-memory-server');
+    const mem = await MongoMemoryServer.create();
+    await mongoose.connect(mem.getUri('cryptotama'));
+    console.log('MongoDB (in-memory dev) connected');
   }
   app.listen(config.port, () => {
     console.log(`Server listening on http://localhost:${config.port}`);
+  });
+
+  // Refresh all pets every 5 minutes.
+  cron.schedule('*/5 * * * *', async () => {
+    try {
+      const out = await refreshPets();
+      console.log('refreshPets:', JSON.stringify(out));
+    } catch (e) {
+      console.error('refreshPets failed:', e.message);
+    }
   });
 }
 

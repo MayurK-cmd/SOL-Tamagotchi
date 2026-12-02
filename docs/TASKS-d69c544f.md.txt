@@ -5,8 +5,8 @@ Work top to bottom. Tick each box when done and tested. Commit after each group.
 ## 0. Setup
 - [x] Init git, `.gitignore` (node_modules, .env, dist), MIT license
 - [x] `/server`: Express app, `dotenv`, `cors`, `helmet`, `express-rate-limit`, health route
-- [ ] `/client`: Vite React app, React Router (files scaffolded; deps install + run pending)
-- [ ] Mongoose connection to Atlas via `MONGODB_URI` (needs user's Atlas URI)
+- [x] `/client`: Vite React app, React Router (installed, build + dev server verified)
+- [ ] Mongoose connection to Atlas via `MONGODB_URI` (dev uses in-memory Mongo fallback; Atlas URI pending)
 - [x] `.env.example` with `MONGODB_URI`, `COINGECKO_API_KEY`, `COINGECKO_BASE_URL`, `JWT_SECRET`, `CLIENT_ORIGIN`, `SOLANA_RPC_URL`
 
 ## 1. CoinGecko service
@@ -16,22 +16,22 @@ Work top to bottom. Tick each box when done and tested. Commit after each group.
 - [x] Save fixtures; unit tests with mocked responses (10 passing; live keyless check in `scripts/liveCheck.mjs`; onchain endpoints 401 keyless, need Demo key)
 
 ## 2. Auth
-- [ ] Nonce endpoint and model
-- [ ] Verify endpoint (tweetnacl), JWT httpOnly cookie
-- [ ] `auth` middleware, `/api/me`
-- [ ] Client: wallet adapter provider, connect button, sign-in flow
+- [x] Nonce endpoint and model
+- [x] Verify endpoint (tweetnacl), JWT httpOnly cookie
+- [x] `auth` middleware, `/api/me`
+- [x] Client: wallet adapter provider, connect button, sign-in flow (e2e verified with fake keypair in `scripts/e2eCheck.mjs`)
 
 ## 3. Pets
-- [ ] Pet model
-- [ ] `POST /api/pets`, `GET /api/pets/:id`, `PUT /api/pets/:id/tokens` (max 3, validated)
-- [ ] `GET /api/tokens/search`
-- [ ] Client: create pet page, token picker, pet page
+- [x] Pet model
+- [x] `POST /api/pets`, `GET /api/pets/:id`, `PUT /api/pets/:id/tokens` (max 3, validated)
+- [x] `GET /api/tokens/search`
+- [x] Client: create pet page, token picker, pet page
 
 ## 4. Pet engine
-- [ ] `petEngine.computePetState` pure function, constants in config
-- [ ] Unit tests: pump, dump, low liquidity, rug (death), thin data
-- [ ] TokenSnapshot model, `refreshPets` cron (batched, every 5 min)
-- [ ] Client: sprites per stage and mood, stat bars, token cards, "Data provided by CoinGecko" link
+- [x] `petEngine.computePetState` pure function, constants in config
+- [x] Unit tests: pump, dump, low liquidity, rug (death), thin data
+- [x] TokenSnapshot model, `refreshPets` cron (batched, every 5 min) — ran live, refreshed pet from real CoinGecko data
+- [x] Client: sprites per stage and mood, stat bars, token cards, "Data provided by CoinGecko" link
 
 ## 5. MVP deploy
 - [ ] Loading, error, low-data states
