@@ -1,0 +1,12 @@
+{
+  "data": {
+    "address": "DezXAZ8z7PnrnRJjz3wKcJEUu4kJvsiuHnpS3oqA3fB",
+    "name": "Bonk",
+    "symbol": "BONK",
+    "coingecko_id": "bonk",
+    "total_reserve_in_usd": 1234567.89,
+    "volume_24h_usd": 987654.32,
+    "price_usd": 0.00002134,
+    "price_change_24h": 5.42
+  }
+}

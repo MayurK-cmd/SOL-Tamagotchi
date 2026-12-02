@@ -1,0 +1,10 @@
+{
+  "mcp": {
+    "servers": {
+      "COINGECKOAPI": {
+        "type": "remote",
+        "url": "https://docs.coingecko.com/mcp"
+      }
+    }
+  }
+}

@@ -1,0 +1,75 @@
+# PRD: Crypto Tamagotchi
+
+Hackathon: Superteam Earn "Long Tail" (CoinGecko API), Consumer track. Build window Dec 1 to Dec 15, 2026. Solo dev.
+
+## One line
+Own a pet on Solana. Feed it up to 3 tokens. It grows, gets sick or dies based on real CoinGecko data. Battle other players' pets in 24h duels.
+
+## Hard rules (from the hackathon)
+- CoinGecko API data must be core to the product, not an add-on.
+- Solana must be used (wallet sign-in and/or on-chain pet or battle record).
+- Fresh build, public GitHub repo. Never commit API keys.
+- README: setup steps, .env.example, "How CoinGecko API is used", "How Solana is used", 2 to 4 screenshots, CoinGecko attribution wherever data is shown.
+- 3-minute demo video.
+- Dates: free CoinGecko API key form closes Dec 12 (23:59 UTC). Submit by Dec 15.
+- Build in public on X, tag @coingecko_api and @superteam.
+
+## Users
+1. Crypto-curious newcomers who want to learn what a healthy token looks like.
+2. Degens who like long-tail tokens and want a game around them.
+3. Friends who want to challenge each other.
+
+## Core loop
+1. Connect Solana wallet (sign a message to log in).
+2. Hatch a pet (name, one of a few base species).
+3. Pick up to 3 tokens as food (search CoinGecko, long-tail Solana tokens included).
+4. Pet state updates from CoinGecko data on a schedule.
+5. Challenge another player. After 24h the winner is decided.
+6. Share a pet or battle card on X. Climb the leaderboard.
+
+## Pet state rules (v1, tune later)
+Inputs per token from CoinGecko: 24h and 7d price change, 24h volume, liquidity (pool reserve or market cap fallback), volatility (std dev of hourly returns), age.
+
+| Stat | Computed from |
+|---|---|
+| Mood | Weighted 24h change of the basket. Up = happy, flat = calm, down = sad |
+| Size / XP | Cumulative positive days, capped. Grows slowly, shrinks on bad days |
+| Health | Liquidity and volume health. Falling liquidity or volume = sick |
+| Evolution stage | XP thresholds: Egg, Baby, Teen, Adult |
+| Death | Any token drops more than 80% in 24h, or liquidity drops more than 90%. Pet dies, funny grave, player can hatch a new one |
+
+Basket weights are equal across chosen tokens.
+
+## Battles
+- Challenger picks an opponent (by wallet or share link). Opponent accepts.
+- Both baskets are snapshotted at start (prices from CoinGecko, stored).
+- After 24h, score = average % change of the basket + pet modifier (max +/-5% from stage and health).
+- Higher score wins. Ties go to the healthier pet.
+- Result is stored. Wallet-signed accept and result record. Optional on-chain memo.
+
+## MVP (must ship by Dec 9)
+- Wallet login (sign message)
+- Create pet
+- Pick up to 3 tokens
+- Growth, mood, health from CoinGecko data
+- Pet page with attribution
+
+## Stretch order
+1. Battles (24h duel)
+2. Leaderboard (healthiest pets, battle wins)
+3. Share card image (pet and battle)
+4. On-chain record (Memo transaction for battle results, or NFT)
+5. Graves page, daily streaks
+
+## Non-goals
+Real money wagering, token swaps, custody of funds, mobile app.
+
+## Success criteria
+- Demo video shows full loop in under 3 minutes.
+- CoinGecko is visibly the engine: every stat traces to an endpoint.
+- Judges can run the repo from README in under 10 minutes.
+
+## Risks
+- Free key rate limits: cache aggressively (see ARCHITECTURE.md).
+- Long-tail tokens with thin data: fall back gracefully, show "low data" state.
+- Scope: battles only after MVP is solid.

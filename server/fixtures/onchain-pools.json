@@ -1,0 +1,18 @@
+{
+  "data": [
+    {
+      "pool_address": "SomePoolAddress1111",
+      "dex": "raydium",
+      "reserve_in_usd": 800000,
+      "volume_24h": 500000,
+      "base_token_price_change_24h_percentage": 4.1
+    },
+    {
+      "pool_address": "SomePoolAddress2222",
+      "dex": "orca",
+      "reserve_in_usd": 100000,
+      "volume_24h": 12000,
+      "base_token_price_change_24h_percentage": 3.2
+    }
+  ]
+}

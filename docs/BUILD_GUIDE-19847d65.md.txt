@@ -1,0 +1,67 @@
+# BUILD_GUIDE.md: day by day, Dec 2 to Dec 15, 2026
+
+Rule: MVP first, then battles. Commit daily. Post a build-in-public update on X every 2 to 3 days, tagging @coingecko_api and @superteam.
+
+## Dec 2 (Wed): setup
+- Create GitHub repo (public), add MIT license, `.gitignore`, `.env.example`, CLAUDE.md.
+- Scaffold `/client` (Vite React) and `/server` (Express). MongoDB Atlas free cluster, connect with Mongoose.
+- Find the free CoinGecko API key form (closes Dec 12, 23:59 UTC) and apply today, not on the deadline.
+- Post first X thread announcing the build.
+
+## Dec 3 (Thu): CoinGecko service
+- `services/coingecko.js` with fetch wrapper, cache, limiter, 429 retry.
+- Test endpoints in a scratch script: search, markets, market_chart, onchain token and pools for one long-tail Solana token.
+- Save sample JSON responses in `/server/fixtures` for offline dev.
+
+## Dec 4 (Fri): wallet login
+- Wallet adapter in client. Nonce and verify endpoints, JWT cookie, `/api/me`.
+- Connect button, logged-in state.
+
+## Dec 5 (Sat): pets and token picker
+- Pet model, create pet (name, species).
+- Token search UI using `/api/tokens/search`. Pick up to 3, save.
+
+## Dec 6 (Sun): pet engine
+- `petEngine.js` with unit tests (happy, sick, dead cases).
+- `refreshPets` cron and TokenSnapshot storage.
+
+## Dec 7 (Mon): pet page
+- Pet page: sprite for each stage and mood, stats bars, token cards with CoinGecko data and attribution.
+- Placeholder art first (emoji or simple SVG). Polish later.
+
+## Dec 8 (Tue): MVP polish and deploy
+- Empty, loading, error and low-data states.
+- Deploy backend and frontend. Test on the live URL with a real wallet.
+- Post X update with a short screen recording.
+
+## Dec 9 (Wed): battles backend
+- Battle model, create, accept, settle cron, score formula.
+- Tests for scoring and tie-break.
+
+## Dec 10 (Thu): battles UI
+- Challenge flow (wallet or link), pending list, live battle page with countdown, result screen.
+
+## Dec 11 (Fri): leaderboard and share cards
+- Leaderboard (healthiest pets, wins).
+- Server-rendered PNG card for pet and battle, with CoinGecko attribution. "Share on X" button.
+
+## Dec 12 (Sat): key deadline and on-chain
+- Confirm the CoinGecko key form was submitted before 23:59 UTC. Do not leave it to the last hour.
+- Memo transaction on battle settle (devnet) if time allows. Show the Solscan link.
+- Grave page for dead pets.
+
+## Dec 13 (Sun): README and screenshots
+- README: what it is, what is new (built from Dec 1), setup, `.env.example`, "How CoinGecko API is used", "How Solana is used", 2 to 4 screenshots, attribution.
+- Clean repo, check git history for leaked keys.
+
+## Dec 14 (Mon): demo video
+- Script (3 min max): 0:00 problem and pet idea, 0:30 connect wallet and hatch, 1:00 pick tokens and show CoinGecko data driving stats, 1:45 battle and result, 2:30 share card and how Solana and CoinGecko are used.
+- Record, trim, upload (YouTube unlisted or Loom).
+- Final deploy and full run-through on the live app.
+
+## Dec 15 (Tue): submit
+- Submit early in the day on Superteam Earn: repo link, live URL, video, README.
+- Final X post.
+
+## If you fall behind
+Cut in this order: on-chain memo, graves page, share card for battles, leaderboard. Never cut battles or the CoinGecko-driven growth.

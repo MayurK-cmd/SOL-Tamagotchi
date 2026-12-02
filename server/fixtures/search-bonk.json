@@ -1,0 +1,20 @@
+{
+  "coins": [
+    {
+      "id": "bonk",
+      "name": "Bonk",
+      "symbol": "BONK",
+      "market_cap_rank": 87,
+      "thumb": "https://coin-images.coingecko.com/coins/images/28660/thumb/bonk-logo.png",
+      "large": "https://coin-images.coingecko.com/coins/images/28660/large/bonk-logo.png"
+    },
+    {
+      "id": "bonk-2",
+      "name": "BonkCoin",
+      "symbol": "BONKC",
+      "market_cap_rank": null,
+      "thumb": "https://coin-images.coingecko.com/coins/images/small/img1.png",
+      "large": "https://coin-images.coingecko.com/coins/images/large/img1.png"
+    }
+  ]
+}

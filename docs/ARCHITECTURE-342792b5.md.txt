@@ -1,0 +1,86 @@
+# ARCHITECTURE.md
+
+## Stack
+- Frontend: React (Vite), JavaScript, React Router, Solana wallet adapter (`@solana/wallet-adapter-react`, `-react-ui`, Phantom and Solflare)
+- Backend: Node.js, Express, JavaScript
+- DB: MongoDB Atlas free tier, Mongoose
+- Jobs: `node-cron` inside the server (no separate worker)
+- Share cards: `satori` + `@resvg/resvg-js` or `sharp` to render PNG on the server
+- Solana: `@solana/web3.js`, `tweetnacl` for signature verification
+- Hosting: Vercel or Netlify (frontend), Render or Railway (backend). Keep it simple.
+
+## Repo layout
+```
+/client   React app (Vite)
+/server   Express API
+  /src
+    routes/        auth, pets, tokens, battles, leaderboard, cards
+    services/      coingecko.js, petEngine.js, battleEngine.js, cache.js
+    models/        User, Pet, TokenSnapshot, Battle
+    jobs/          refreshPets.js, settleBattles.js
+README.md  .env.example  CLAUDE.md
+```
+
+## Auth (Solana)
+1. `GET /api/auth/nonce?wallet=<pubkey>` returns a random nonce (stored with expiry).
+2. Client signs `Sign in to Crypto Tamagotchi: <nonce>` with the wallet.
+3. `POST /api/auth/verify` checks the ed25519 signature with tweetnacl, issues a JWT in an httpOnly cookie.
+Never trust the wallet address from the client without the signature.
+
+## CoinGecko usage
+The API key lives only on the server, in `.env` (`COINGECKO_API_KEY`). The frontend never calls CoinGecko directly. Check the current docs for the base URL, header name and rate limit for your key type before coding (https://docs.coingecko.com). Demo keys use `api.coingecko.com` with header `x-cg-demo-api-key`; Pro keys use `pro-api.coingecko.com` with `x-cg-pro-api-key`.
+
+Endpoints to use (confirm each in the docs):
+| Purpose | Endpoint |
+|---|---|
+| Token search for picker | `/search` |
+| Price, 24h change, volume, market cap for the basket (batched) | `/coins/markets` or `/simple/price` |
+| Hourly history for volatility and 7d change | `/coins/{id}/market_chart` |
+| Solana long-tail tokens by contract address | `/onchain/networks/solana/tokens/{address}` (GeckoTerminal-backed onchain endpoints) |
+| Pools and liquidity for a token | `/onchain/networks/solana/tokens/{address}/pools` |
+| Pool OHLCV (optional) | `/onchain/networks/solana/pools/{pool}/ohlcv/{timeframe}` |
+| Token age / metadata | `/coins/{id}` (genesis date) or pool creation time |
+
+Attribution: show "Data provided by CoinGecko" with a link wherever data appears, including share cards.
+
+### Rate limit and caching
+- All CoinGecko calls go through `services/coingecko.js`.
+- In-memory cache (Map with TTL) plus Mongo `TokenSnapshot` for history.
+- TTLs: prices 60s, market_chart 15 min, token metadata 24h, search 10 min.
+- Batch ids in one `/coins/markets` call for all pets, not one call per pet.
+- A cron job refreshes all tracked tokens every 5 min. Page loads read the DB snapshot, never trigger live calls.
+- Simple limiter (for example `p-queue` or `bottleneck`) below the plan's per-minute cap, with retry and backoff on HTTP 429.
+- Only tokens that some pet uses are tracked.
+
+## Data models (Mongoose)
+- User: `wallet` (unique), `createdAt`
+- Pet: `owner`, `name`, `species`, `tokens[{ id, symbol, chain, address }]` (max 3), `xp`, `stage`, `mood`, `health`, `status` (alive|dead), `deathReason`, `lastUpdated`
+- TokenSnapshot: `tokenId`, `ts`, `price`, `change24h`, `volume24h`, `liquidity`, `volatility`
+- Battle: `challenger`, `opponent`, `status` (pending|active|settled|declined), `startAt`, `endAt`, `baskets` with `startPrices`, `endPrices`, `scores`, `winner`, `txSignature?`
+
+## Pet engine (`petEngine.js`)
+Pure function: `computePetState(pet, snapshots) -> { mood, health, xp, stage, dead }`. Rules are in PRD.md. Unit test it. Keep constants in one config object.
+
+## Battle engine
+- `POST /api/battles` create (signed), `POST /api/battles/:id/accept`.
+- On accept: snapshot start prices from CoinGecko, set `endAt = now + 24h`.
+- `settleBattles` cron every 5 min: for battles past `endAt`, fetch prices, compute score, set winner.
+
+## API summary
+```
+GET  /api/auth/nonce      POST /api/auth/verify
+GET  /api/me
+POST /api/pets            GET /api/pets/:id      PUT /api/pets/:id/tokens
+GET  /api/tokens/search?q=
+POST /api/battles         POST /api/battles/:id/accept    GET /api/battles/:id
+GET  /api/leaderboard
+GET  /api/cards/pet/:id.png    GET /api/cards/battle/:id.png
+```
+
+## On-chain (stretch)
+Simplest credible option: when a battle settles, the server (or both players) writes a Memo transaction on devnet with the battle id, winner and score hash. Store the signature and link to Solscan in the UI. Document it in "How Solana is used".
+
+## Security
+- `.env` in `.gitignore`, `.env.example` committed with empty values.
+- Validate all inputs (zod or joi). Rate limit API with `express-rate-limit`.
+- CORS limited to the frontend origin.

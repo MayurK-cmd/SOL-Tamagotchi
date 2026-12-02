@@ -1,0 +1,38 @@
+# CLAUDE.md: project rules
+
+## Project
+Crypto Tamagotchi: Solana game where a pet's growth, health and battles are driven by CoinGecko data for up to 3 tokens. Superteam Earn "Long Tail" hackathon, Consumer track. Deadline Dec 15, 2026. Read PRD.md, ARCHITECTURE.md, BUILD_GUIDE.md and TASKS.md before working.
+
+## Stack
+React (Vite) frontend, Node.js and Express backend in JavaScript (ES modules), MongoDB Atlas with Mongoose, Solana wallet adapter, @solana/web3.js, tweetnacl.
+
+## How to work
+- Follow TASKS.md in order. Do one task group at a time, run it, then tick the boxes.
+- Keep it small and shippable. Prefer the simple option. No new dependency without a reason.
+- Ask before changing the stack, data models or scoring rules.
+- Commit after each working group with a clear message.
+
+## Hard rules
+- CoinGecko data must drive the product. Never fake or hardcode pet stats outside tests and fixtures.
+- Never commit secrets. `.env` is gitignored. Only `.env.example` is committed. The CoinGecko key is used on the server only, never in client code.
+- Only the server calls CoinGecko. All calls go through `services/coingecko.js` (cache, limiter, 429 backoff).
+- Show "Data provided by CoinGecko" (linked) wherever CoinGecko data appears, including share cards.
+- Never trust the client for identity. Verify wallet signatures on the server.
+- Max 3 tokens per pet. Validate all input on the server.
+- This is a fresh build. Do not copy code from older projects.
+
+## Conventions
+- ES modules, async/await, no callbacks.
+- Server: routes thin, logic in `services/`. Pet and battle rules are pure functions with unit tests.
+- Constants (thresholds, weights, TTLs) live in one config file.
+- Errors: return `{ error: "message" }` with the right status code. Never leak stack traces.
+- Frontend: function components and hooks, one folder per page, shared components in `components/`.
+- Name files in camelCase (server) and PascalCase (React components).
+
+## Testing
+- Unit tests for petEngine, battleEngine and scoring (Vitest or Jest).
+- Use fixtures in `/server/fixtures` so tests never hit the live API.
+- Before saying a task is done: run it, run the tests, check the UI in the browser.
+
+## Definition of done for the hackathon
+- Live deployed URL, public repo, README with setup, `.env.example`, "How CoinGecko API is used", "How Solana is used", 2 to 4 screenshots, 3-minute demo video.
