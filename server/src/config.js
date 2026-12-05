@@ -6,14 +6,15 @@ export const config = {
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
   mongoUri: process.env.MONGODB_URI || '',
   jwtSecret: process.env.JWT_SECRET || 'dev-secret-change-me',
+  refreshCron: '* * * * *', // every minute
   coingecko: {
     baseUrl: process.env.COINGECKO_BASE_URL || 'https://api.coingecko.com/api/v3',
     apiKey: process.env.COINGECKO_API_KEY || '',
-    maxCallsPerMinute: 60,
+    maxCallsPerMinute: 200,
     retries: 3
   },
   cache: {
-    priceTtlMs: 60 * 1000,
+    priceTtlMs: 30 * 1000,
     marketChartTtlMs: 15 * 60 * 1000,
     tokenMetaTtlMs: 24 * 60 * 60 * 1000,
     searchTtlMs: 10 * 60 * 1000
@@ -35,8 +36,8 @@ export const config = {
     mood: { happyAbove: 2, sadBelow: -2 },
     // Health 0-100. Falls when volume or liquidity drops.
     health: { sickBelow: 40 },
-    // XP per refresh, added only on a positive day, capped per day.
-    xp: { perRefresh: 5, capPerDay: 20 },
+    // XP: grows through a good day, capped per day. Shrinks a little on a bad one.
+    xp: { perRefresh: 2, capPerDay: 20, badDayLoss: 1 },
     // Death triggers.
     death: { change24h: -80, liquidityDrop: -90 }
   }
