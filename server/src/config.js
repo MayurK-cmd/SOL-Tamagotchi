@@ -54,7 +54,7 @@ export const config = {
   },
   pet: {
     maxTokens: 3,
-    species: ['blob', 'cat', 'frog', 'ghost'],
+    species: ['cat', 'dog', 'turtle', 'fox'],
     // Stage thresholds in XP.
     stages: [
       { name: 'egg', min: 0 },

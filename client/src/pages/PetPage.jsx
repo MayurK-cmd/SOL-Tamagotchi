@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useLivePet } from '../hooks/useLivePet.js';
+import { api } from '../lib/api.js';
 import HabitatScene from '../components/HabitatScene.jsx';
 import PetSprite from '../components/PetSprite.jsx';
 import StatBar from '../components/StatBar.jsx';
@@ -51,6 +52,29 @@ export default function PetPage() {
   const { id } = useParams();
   const { pet, connected, away, refresh, setPet } = useLivePet(id);
   const [now, setNow] = useState(Date.now());
+  const [editingName, setEditingName] = useState(false);
+  const [draftName, setDraftName] = useState('');
+  const [nameError, setNameError] = useState('');
+
+  async function saveName(e) {
+    e.preventDefault();
+    const name = draftName.trim();
+    if (!name || name.length > 20) { setNameError('1 to 20 characters, please.'); return; }
+    try {
+      const res = await api.put(`/api/pets/${pet.id}/name`, { name });
+      setPet(res.pet);
+      setEditingName(false);
+      setNameError('');
+    } catch (err) {
+      setNameError(err.message);
+    }
+  }
+
+  function startEdit() {
+    setDraftName(pet.name || '');
+    setNameError('');
+    setEditingName(true);
+  }
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 10000);
@@ -77,9 +101,28 @@ export default function PetPage() {
         <section className="device" aria-label={`${pet.name} status`}>
           <div className="lcd">
             <div className="lcd__head">
-              <span className="lcd__name">{pet.name}</span>
+              {editingName ? (
+                <form onSubmit={saveName} className="name-edit" style={{ display: 'flex', gap: 6 }}>
+                  <input
+                    className="input"
+                    value={draftName}
+                    maxLength={20}
+                    onChange={e => setDraftName(e.target.value)}
+                    aria-label="New pet name"
+                    autoFocus
+                  />
+                  <button type="submit" className="btn btn--small">Save</button>
+                  <button type="button" className="btn btn--small" onClick={() => setEditingName(false)}>×</button>
+                </form>
+              ) : (
+                <span className="lcd__name">
+                  {pet.name} <span className="lcd__species pixel-font">{pet.species}</span>
+                  <button type="button" className="name-edit__btn" onClick={startEdit} aria-label={`Rename ${pet.name}`} title="Rename">✎</button>
+                </span>
+              )}
               <span className="lcd__badge">{dead ? 'Passed away' : pet.stage}</span>
             </div>
+            {nameError && <p className="notice notice--error" style={{ marginTop: 6 }}>{nameError}</p>}
             <StatBar label="Health" value={health} variant={health < 25 ? 'danger' : health < 40 ? 'warning' : 'health'} valueText={`${health}%`} />
             <StatBar label="Care" value={pet.careLevel} variant="xp" valueText={`${pet.careLevel}%`} />
             <StatBar label="Growth" value={growth.pct} variant="xp" valueText={growth.text} />

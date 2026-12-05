@@ -4,6 +4,7 @@ import { getToken } from '../services/liveStore.js';
 import { applyDecay, careLevel } from '../services/careEngine.js';
 import { petLiveView } from '../services/petLive.js';
 import { broadcastPet, watcherCount } from '../ws.js';
+import { normalizeSpecies } from '../services/species.js';
 
 // The 5s game tick (GAME_LOGIC section 2): decay needs, refresh the live
 // view, push it to watchers, persist needs on a slower cadence.
@@ -30,6 +31,7 @@ export async function gameTick() {
 
     const persistDue = now - lastPersist > config.game.persistNeedsMs;
     if (persistDue) {
+      pet.species = normalizeSpecies(pet.species);
       await pet.save();
     }
     if (watcherCount(pet._id) > 0) {

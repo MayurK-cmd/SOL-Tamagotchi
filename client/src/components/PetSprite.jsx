@@ -5,31 +5,14 @@
 const INK = '#293b36';
 
 const PALETTES = {
-  blob:  { b: '#7fd0e0', l: '#c4f0f4', s: '#4aa6bb', w: '#e8fafc' },
-  cat:   { b: '#f0a050', l: '#f8c88a', s: '#c97a30', w: '#fff4dc' },
-  frog:  { b: '#6cc070', l: '#d8f0a8', s: '#459a52', w: '#ffffff' },
-  ghost: { b: '#f4f4ff', l: '#ffffff',  s: '#c4c8e8', w: '#f4f4ff' }
+  cat:    { b: '#f0a050', l: '#f8c88a', s: '#c97a30', w: '#fff4dc' },
+  dog:    { b: '#c89b6a', l: '#e8c9a0', s: '#9a6f44', w: '#fff8ec' },
+  turtle: { b: '#8fbf6a', l: '#b3895c', s: '#7a5c3e', w: '#e8f0c8' },
+  fox:    { b: '#e8853a', l: '#f8b06a', s: '#c05a1a', w: '#fff0dc' }
 };
 
 // 16 columns x 15 rows each (row 15 is reserved for the ground shadow).
 const BODIES = {
-  blob: [
-    '................',
-    '................',
-    '................',
-    '.....oooooo.....',
-    '....obbbbbbo....',
-    '...obllbbbbbo...',
-    '..obllbbbbbbbo..',
-    '..obbbbbbbbbbo..',
-    '..obbbbbbbbbbo..',
-    '..obbbbbbbbbbo..',
-    '..obbbbbbbbbso..',
-    '..obbbbbbbbsso..',
-    '...obbbbbbssso..',
-    '....osssssssso..',
-    '.....oooooooo...'
-  ],
   cat: [
     '................',
     '................',
@@ -47,39 +30,56 @@ const BODIES = {
     '.....ooooooo....',
     '................'
   ],
-  frog: [
+  dog: [
     '................',
     '................',
-    '...ooo....ooo...',
-    '..owwwo..owwwo..',
-    '..owwwo..owwwo..',
-    '.obbbbbbbbbbbbo.',
-    '.obbbbbbbbbbbbo.',
-    '.obbbbbbbbbbbbo.',
-    '.obbbbbbbbbbbbo.',
-    '.obbbbbbbbbbbbo.',
-    '.obbllllllllbbo.',
-    '.obbllllllllbbo.',
-    '..obbllllllbbo..',
-    '..oobbbbbbbboo..',
-    '...oooooooooo...'
+    '...oo......oo...',
+    '..owwo....owwo..',
+    '..owbo....obwo..',
+    '..obbooooobbo...',
+    '...obbbbbbbbo...',
+    '...obbbbbbbbbo..',
+    '...obbbbbbbbbo..',
+    '...obbwwwwbbbo..',
+    '...obbwwwwwbbo..',
+    '...obbbbwwbbbo..',
+    '....obbbbbbbo...',
+    '.....ooooooo....',
+    '................'
   ],
-  ghost: [
+  turtle: [
     '................',
-    '....oooooooo....',
-    '...owwwwwwwwo...',
-    '..owwwwwwwwwwo..',
-    '..owwwwwwwwwwo..',
-    '..owwwwwwwwwwo..',
-    '..owwwwwwwwwwo..',
-    '..owwwwwwwwwwo..',
-    '..owwwwwwwwwso..',
-    '..owwwwwwwwwso..',
-    '..owwwwwwwwwwo..',
-    '..owwwwwwwwwwo..',
-    '..owwwwwwwwwwo..',
-    '..owowwowwowwo..',
-    '...o.oo.oo.o....'
+    '................',
+    '................',
+    '......oooo......',
+    '.....obbbbo.....',
+    '....obwbbwbo....',
+    '...ossssssso....',
+    '..oslllllllso...',
+    '..oslssllsslso..',
+    '..oslssllsslso..',
+    '..oslllllllso...',
+    '...ossssssso....',
+    '...obbbbbbbbo...',
+    '..obbo....obbo..',
+    '...oo......oo...'
+  ],
+  fox: [
+    '................',
+    '..o..........o..',
+    '..oo........oo..',
+    '..obo......obo..',
+    '..obbo....obbo..',
+    '..obbboooobbbo..',
+    '...obbbbbbbbbo..',
+    '...obbbbbbbbbo..',
+    '...obbwwwwwbbo..',
+    '...obbbwwwbbbo..',
+    '...obbbbbbbbbo..',
+    '...obbbbbbbbbo..',
+    '....obbbbbbbo...',
+    '.....ooooooo....',
+    '................'
   ]
 };
 
@@ -103,10 +103,10 @@ const EGG = [
 
 // Face anchors per species: left eye, right eye, mouth-left.
 const FACES = {
-  blob:  { eyes: [[5, 8], [10, 8]], mouth: [6, 10] },
-  cat:   { eyes: [[5, 8], [10, 8]], mouth: [6, 11] },
-  frog:  { eyes: [[4, 4], [11, 4]], mouth: [6, 9] },
-  ghost: { eyes: [[5, 6], [10, 6]], mouth: [6, 9] }
+  cat:    { eyes: [[5, 8], [10, 8]], mouth: [6, 11] },
+  dog:    { eyes: [[5, 7], [10, 7]], mouth: [6, 10] },
+  turtle: { eyes: [[6, 5], [9, 5]], mouth: [7, 5] },
+  fox:    { eyes: [[5, 6], [10, 6]], mouth: [6, 9] }
 };
 
 const MOUTHS = {
@@ -140,7 +140,7 @@ function px(x, y, fill, key) {
 }
 
 export default function PetSprite({ pet }) {
-  const species = PALETTES[pet.species] ? pet.species : 'blob';
+  const species = PALETTES[pet.species] ? pet.species : 'cat';
   const dead = pet.status === 'dead';
   const mood = dead ? 'dead' : (MOUTHS[pet.mood] ? pet.mood : 'calm');
   const stage = STAGE_SCALE[pet.stage] ? pet.stage : 'adult';

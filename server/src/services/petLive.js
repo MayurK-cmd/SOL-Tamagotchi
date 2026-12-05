@@ -1,6 +1,7 @@
 import { getToken } from './liveStore.js';
 import { tokenStats, petStats, careLevel, stageFromCare } from './marketStats.js';
 import { config } from '../config.js';
+import { normalizeSpecies } from './species.js';
 
 // Build the live (5s) view of a pet for the client and the WebSocket push.
 
@@ -49,7 +50,7 @@ export function petLiveView(pet) {
   return {
     id: pet._id,
     name: pet.name,
-    species: pet.species,
+    species: normalizeSpecies(pet.species),
     stage: pet.stage,
     mood,
     health: Math.round(pet.health ?? 0),

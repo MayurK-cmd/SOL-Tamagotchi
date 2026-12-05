@@ -11,7 +11,7 @@ export default function Home({ me }) {
     return (
       <div className="welcome">
         <HabitatScene variant="tall">
-          <PetSprite pet={{ species: 'blob', stage: 'egg' }} />
+          <PetSprite pet={{ species: 'cat', stage: 'egg' }} />
         </HabitatScene>
         <section className="welcome__card">
           <h1>Your world is waiting</h1>

@@ -1,6 +1,6 @@
 // Pixel-art habitats drawn as SVG rects (192x108 grid), inspired by docs/design references.
-// `species` picks the home: blob = underwater lagoon, cat = flower meadow, frog = mushroom forest,
-// ghost = moonlit wasteland. No species = the default pond clearing.
+// `species` picks the home: cat/dog = flower meadow, turtle = underwater lagoon,
+// fox = moonlit rocky wasteland. No species = the default pond clearing.
 // Children are rendered on the grass as the focal subject; `overlay` renders centred text/cards.
 
 function pixEllipse(cx, cy, rx, ry, fill, key) {
@@ -351,7 +351,7 @@ const WastelandScene = (
   </svg>
 );
 
-const SCENES = { blob: LagoonScene, cat: MeadowScene, frog: MushroomScene, ghost: WastelandScene };
+const SCENES = { cat: MeadowScene, dog: MeadowScene, turtle: LagoonScene, fox: WastelandScene };
 
 export default function HabitatScene({ children, overlay, corner, variant, label, species, className = '' }) {
   const cls = ['habitat-scene', variant ? `habitat-scene--${variant}` : '', className].filter(Boolean).join(' ');

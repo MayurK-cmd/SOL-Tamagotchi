@@ -440,3 +440,8 @@ a { color: inherit; }
 .care-btn__icon { font-size: 22px; }
 .care-btn__label { font-size: 13px; }
 .care-btn__cd { position: absolute; top: 4px; right: 6px; font-size: 10.5px; font-weight: 700; color: var(--warning); }
+
+/* ---------- Name edit + species badge ---------- */
+.name-edit__btn { background: none; border: 0; cursor: pointer; font-size: 15px; color: var(--muted-ink); padding: 2px 4px; min-width: 24px; min-height: 24px; }
+.name-edit__btn:hover { color: var(--accent-pink); }
+.lcd__species { font-size: 10px; color: var(--muted-ink); margin-left: 4px; text-transform: uppercase; }
