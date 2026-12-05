@@ -30,3 +30,9 @@ authRouter.post('/auth/verify', async (req, res) => {
   });
   res.json({ ok: true, wallet: result.user.wallet });
 });
+
+// Sign out: clear the session cookie. Safe to call when not signed in.
+authRouter.post('/auth/logout', (req, res) => {
+  res.clearCookie('token', { httpOnly: true, sameSite: 'lax' });
+  res.json({ ok: true });
+});

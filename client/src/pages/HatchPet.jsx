@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api.js';
+import HabitatScene from '../components/HabitatScene.jsx';
+import PetSprite from '../components/PetSprite.jsx';
 
 const SPECIES = ['blob', 'cat', 'frog', 'ghost'];
 
@@ -15,6 +17,7 @@ export default function HatchPet({ reload }) {
     e.preventDefault();
     if (!name.trim()) { setError('Give your pet a name'); return; }
     setBusy(true);
+    setError('');
     try {
       const { pet } = await api.post('/api/pets', { name: name.trim(), species });
       await reload();
@@ -25,17 +28,56 @@ export default function HatchPet({ reload }) {
     }
   }
 
+  const label = name.trim() ? `Hatch ${name.trim()}` : 'Hatch your pet';
+  const nameInvalid = error === 'Give your pet a name';
+
   return (
-    <main>
-      <h1>Hatch a pet</h1>
-      <form onSubmit={submit} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <input placeholder="Pet name" value={name} onChange={e => setName(e.target.value)} maxLength={20} />
-        <select value={species} onChange={e => setSpecies(e.target.value)}>
-          {SPECIES.map(s => <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}
-        </select>
-        {error && <p style={{ color: '#c00' }}>{error}</p>}
-        <button className="primary" disabled={busy}>{busy ? 'Hatching…' : 'Hatch!'}</button>
+    <div className="page">
+      <HabitatScene variant="short" species={species} label={`The ${species} habitat`}>
+        <PetSprite pet={{ species, stage: busy ? 'egg' : 'adult', mood: 'happy', name: name.trim() }} />
+      </HabitatScene>
+
+      <form onSubmit={submit} className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <h1>Hatch your pet</h1>
+
+        <fieldset className="species-grid">
+          <legend className="field__label" style={{ marginBottom: 8 }}>Choose a friend</legend>
+          {SPECIES.map(s => (
+            <label key={s} className="species-option">
+              <input type="radio" name="species" value={s} checked={species === s} onChange={() => setSpecies(s)} />
+              <span className="species-option__tile">
+                <PetSprite pet={{ species: s, stage: 'adult', mood: 'happy', name: s }} />
+                {s}
+                <span className="species-option__mark" aria-hidden="true">{species === s ? '▲ chosen' : ''}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+
+        <div className="field">
+          <label className="field__label" htmlFor="pet-name">Name tag</label>
+          <input
+            id="pet-name"
+            className={`input${nameInvalid ? ' input--invalid' : ''}`}
+            placeholder="Pet name"
+            value={name}
+            onChange={e => { setName(e.target.value); if (nameInvalid) setError(''); }}
+            maxLength={20}
+            aria-invalid={nameInvalid}
+            aria-describedby={error ? 'hatch-error' : undefined}
+          />
+        </div>
+
+        <div aria-live="polite">
+          {error && <p id="hatch-error" className="notice notice--error">{error}</p>}
+        </div>
+
+        <p className="panel__hint" style={{ margin: 0 }}>You'll choose your pet's food tokens after it hatches.</p>
+
+        <div>
+          <button className="btn btn--toy btn--lg" disabled={busy}>{busy ? 'Hatching…' : label}</button>
+        </div>
       </form>
-    </main>
+    </div>
   );
 }

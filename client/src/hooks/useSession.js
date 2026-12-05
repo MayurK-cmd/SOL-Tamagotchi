@@ -16,7 +16,14 @@ export function useSession() {
     }
   }, []);
 
+  // Clear the server cookie first, then the local session. Awaiting matters: a new
+  // wallet's sign-in must not race with (and be wiped by) this logout.
+  const logout = useCallback(async () => {
+    try { await api.post('/api/auth/logout', {}); } catch { /* cookie may already be gone */ }
+    setMe(null);
+  }, []);
+
   useEffect(() => { reload(); }, [reload]);
 
-  return { me, loading, reload };
+  return { me, loading, reload, logout };
 }

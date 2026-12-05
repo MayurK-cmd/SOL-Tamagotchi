@@ -10,12 +10,12 @@ const petSchema = new mongoose.Schema({
         id: { type: String, required: true },      // CoinGecko coin id
         symbol: String,
         chain: { type: String, default: 'solana' },
-        address: String                            // on-chain contract (optional)
+        address: String,                           // on-chain contract (optional)
+        thumb: String                              // logo URL from CoinGecko search (optional)
       }
     ],
     validate: (v) => v.length <= 3
   },
-  xp: { type: Number, default: 0, min: 0 },
   xp: { type: Number, default: 0, min: 0 },
   xpToday: { type: Number, default: 0, min: 0 }, // XP gained today (resets daily)
   stage: { type: String, default: 'egg' },

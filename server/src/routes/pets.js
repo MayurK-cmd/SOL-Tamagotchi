@@ -66,7 +66,9 @@ petsRouter.put('/pets/:id/tokens', requireAuth, async (req, res) => {
       id: t.id,
       symbol: typeof t.symbol === 'string' ? t.symbol : '',
       chain: typeof t.chain === 'string' ? t.chain : 'solana',
-      address: typeof t.address === 'string' ? t.address : ''
+      address: typeof t.address === 'string' ? t.address : '',
+      // Optional logo; only keep plain https URLs.
+      thumb: typeof t.thumb === 'string' && /^https:\/\/[^\s"'<>]{1,300}$/.test(t.thumb) ? t.thumb : ''
     });
   }
   pet.tokens = clean;
