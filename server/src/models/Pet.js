@@ -16,6 +16,8 @@ const petSchema = new mongoose.Schema({
     validate: (v) => v.length <= 3
   },
   xp: { type: Number, default: 0, min: 0 },
+  xp: { type: Number, default: 0, min: 0 },
+  xpToday: { type: Number, default: 0, min: 0 }, // XP gained today (resets daily)
   stage: { type: String, default: 'egg' },
   mood: { type: String, default: 'calm', enum: ['happy', 'calm', 'sad', 'sick'] },
   health: { type: Number, default: 100, min: 0, max: 100 },

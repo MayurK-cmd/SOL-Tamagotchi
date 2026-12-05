@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { computePetState } from '../src/services/petEngine.js';
 
 const basePet = { xp: 10, mood: 'calm', health: 80, stage: 'egg', lastXpDate: null };
@@ -13,10 +13,8 @@ const snap = (over) => ({
   ...over
 });
 
-// Freeze the date so XP-per-day logic is deterministic.
-const fakeToday = '2026-12-02';
-vi.spyOn(Date.prototype, 'toISOString').mockReturnValue(`${fakeToday}T12:00:00.000Z`);
-afterEach(() => vi.restoreAllMocks());
+// Same "today" the engine sees, so per-day XP logic is deterministic.
+const today = new Date().toISOString().slice(0, 10);
 
 describe('petEngine', () => {
   it('no snapshots: nothing changes', () => {
@@ -26,17 +24,35 @@ describe('petEngine', () => {
     expect(out.dead).toBe(false);
   });
 
-  it('pump: happy mood, gains XP, stages up', () => {
+  it('pump: happy mood, gains XP and stages up over a good day', () => {
     const out = computePetState(basePet, [snap({ change24h: 6, volume24h: 2000, prevVolume24h: 1000 })]);
     expect(out.mood).toBe('happy');
-    expect(out.xp).toBe(15); // +5 for a positive day
+    expect(out.xp).toBe(12); // +2 per good refresh
+    expect(out.xpToday).toBe(2);
     expect(out.stage).toBe('egg');
   });
 
-  it('dump: sad mood, health falls, XP shrinks past -5%', () => {
+  it('dump: sad mood, XP shrinks past -5%', () => {
     const out = computePetState(basePet, [snap({ change24h: -6, volume24h: 500, prevVolume24h: 1000 })]);
     expect(out.mood).toBe('sad');
-    expect(out.xp).toBe(7); // 10 - ceil(5/2) = 10 - 3
+    expect(out.xp).toBe(9); // 10 - 1
+  });
+
+  it('XP keeps growing through the day, up to the daily cap', () => {
+    const later = { ...basePet, xp: 20, xpToday: 18, lastXpDate: today };
+    const out = computePetState(later, [snap({ change24h: 6 })]);
+    expect(out.xp).toBe(22); // 20 + 2 (room was 2)
+    expect(out.xpToday).toBe(20);
+
+    const capped = { ...basePet, xp: 40, xpToday: 20, lastXpDate: today };
+    const out2 = computePetState(capped, [snap({ change24h: 6 })]);
+    expect(out2.xp).toBe(40); // no room left today
+  });
+
+  it('XP resets its daily counter on a new day', () => {
+    const yesterday = { ...basePet, xp: 20, xpToday: 20, lastXpDate: '2001-01-01' };
+    const out = computePetState(yesterday, [snap({ change24h: 6 })]);
+    expect(out.xpToday).toBe(2); // fresh day
   });
 
   it('low liquidity: health drops toward sick', () => {
@@ -70,9 +86,9 @@ describe('petEngine', () => {
     expect(out.mood).toBe('calm');
   });
 
-  it('XP only counts once per day', () => {
+  it('XP cap: no second helping once the daily cap is hit', () => {
     const first = computePetState(basePet, [snap({ change24h: 6 })]);
-    const second = computePetState({ ...basePet, xp: first.xp, lastXpDate: first.lastXpDate }, [snap({ change24h: 6 })]);
-    expect(second.xp).toBe(first.xp);
+    const second = computePetState({ ...basePet, xp: first.xp, xpToday: first.xpToday, lastXpDate: first.lastXpDate }, [snap({ change24h: 6 })]);
+    expect(second.xp).toBe(first.xp + 2);
   });
 });

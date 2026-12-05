@@ -30,11 +30,16 @@ export async function refreshPets() {
   }
 
   // 3. Save one snapshot per token.
+  //    "prev" is the oldest snapshot within the last 6 hours, so volume and
+  //    liquidity changes are measured over hours, not one minute.
+  const lookback = new Date(Date.now() - 6 * 3600 * 1000);
   const snapshotById = new Map();
   for (const id of ids) {
     const m = marketById.get(id);
     if (!m) continue; // token unknown to markets (thin data)
-    const prev = await TokenSnapshot.findOne({ tokenId: id }).sort({ ts: -1 });
+    const older = await TokenSnapshot.findOne({ tokenId: id, ts: { $lt: lookback } }).sort({ ts: -1 });
+    const recent = await TokenSnapshot.findOne({ tokenId: id, ts: { $gte: lookback } }).sort({ ts: 1 });
+    const prev = older || recent || null;
     const liquidity = liquidityById.get(id) ?? 0;
     const snap = await TokenSnapshot.create({
       tokenId: id,
@@ -63,6 +68,7 @@ export async function refreshPets() {
     pet.mood = state.mood;
     pet.health = state.health;
     pet.xp = state.xp;
+    pet.xpToday = state.xpToday ?? pet.xpToday ?? 0;
     pet.stage = state.stage;
     pet.lastXpDate = state.lastXpDate || pet.lastXpDate;
     pet.lastUpdated = new Date();

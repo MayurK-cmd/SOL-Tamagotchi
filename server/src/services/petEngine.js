@@ -58,21 +58,23 @@ export function computePetState(pet, snapshots) {
   }
   const target = clamp(50 + score / snapshots.length, 0, 100);
   const prev = pet.health ?? 100;
-  // Move halfway toward the target each refresh: sick within a day, not a week.
-  result.health = Math.round(clamp(prev + (target - prev) * 0.5, 0, 100));
+  // Close most of the gap each refresh so a bad hour shows right away.
+  result.health = Math.round(clamp(prev + (target - prev) * 0.65, 0, 100));
   if (result.health < c.health.sickBelow) result.mood = 'sick';
 
-  // ---- XP: grows on a good day, capped per day. Shrinks a little on a bad one. ----
+  // ---- XP: grows through a good day, capped per day. Shrinks a little on a bad one. ----
   const today = new Date().toISOString().slice(0, 10);
-  if (pet.lastXpDate !== today) {
-    if (basket > 0) {
-      result.xp = pet.xp + c.xp.perRefresh;
-      result.lastXpDate = today;
-    } else if (basket < -5) {
-      result.xp = Math.max(0, pet.xp - Math.ceil(c.xp.perRefresh / 2));
-    }
-  } else {
-    result.xp = pet.xp;
+  if (pet.lastXpDate !== today) result.xpToday = 0;
+  else result.xpToday = pet.xpToday || 0;
+  if (basket > 0) {
+    const room = c.xp.capPerDay - result.xpToday;
+    const gain = Math.min(c.xp.perRefresh, Math.max(0, room));
+    result.xp += gain;
+    result.xpToday += gain;
+    result.lastXpDate = today;
+  } else if (basket < -5) {
+    result.xp = Math.max(0, result.xp - c.xp.badDayLoss);
+    result.lastXpDate = today;
   }
 
   // ---- Stage from XP. ----

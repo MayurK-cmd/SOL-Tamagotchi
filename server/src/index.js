@@ -51,8 +51,8 @@ async function start() {
     console.log(`Server listening on http://localhost:${config.port}`);
   });
 
-  // Refresh all pets every 5 minutes.
-  cron.schedule('*/5 * * * *', async () => {
+  // Refresh all pets every minute (config.refreshCron).
+  cron.schedule(config.refreshCron, async () => {
     try {
       const out = await refreshPets();
       console.log('refreshPets:', JSON.stringify(out));
