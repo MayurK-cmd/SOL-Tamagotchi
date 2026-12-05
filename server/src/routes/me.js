@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import { Pet } from '../models/Pet.js';
 import { User } from '../models/User.js';
-import { petView } from '../services/petView.js';
+import { petLiveView } from '../services/petLive.js';
 
 export const meRouter = Router();
 
@@ -10,6 +10,8 @@ export const meRouter = Router();
 // one if it has died so the memorial survives a re-login), plus account details.
 meRouter.get('/me', requireAuth, async (req, res) => {
   const owner = req.wallet;
+  // Any authenticated call counts as "seen" (drives offline aging).
+  await Pet.updateMany({ owner }, { $set: { lastSeenAt: new Date() } });
   const [alive, user, petsHatched] = await Promise.all([
     Pet.findOne({ owner, status: 'alive' }).sort({ _id: -1 }),
     User.findOne({ wallet: owner }),
@@ -18,7 +20,7 @@ meRouter.get('/me', requireAuth, async (req, res) => {
   const pet = alive || (await Pet.findOne({ owner }).sort({ _id: -1 }));
   res.json({
     wallet: owner,
-    pet: pet ? petView(pet) : null,
+    pet: pet ? petLiveView(pet) : null,
     profile: {
       memberSince: user?.createdAt || null,
       lastLoginAt: user?.lastLoginAt || null,

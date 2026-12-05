@@ -12,6 +12,9 @@ import { meRouter } from './routes/me.js';
 import { petsRouter } from './routes/pets.js';
 import { tokensRouter } from './routes/tokens.js';
 import { refreshPets } from './jobs/refreshPets.js';
+import { startGameLoop } from './jobs/gameLoop.js';
+import { attachWs } from './ws.js';
+import http from 'node:http';
 
 const app = express();
 
@@ -47,11 +50,16 @@ async function start() {
     await mongoose.connect(mem.getUri('cryptotama'));
     console.log('MongoDB (in-memory dev) connected');
   }
-  app.listen(config.port, () => {
+  const server = http.createServer(app);
+  attachWs(server); // WebSocket push on /ws, JWT cookie auth on upgrade
+  server.listen(config.port, () => {
     console.log(`Server listening on http://localhost:${config.port}`);
   });
 
-  // Refresh all pets every minute (config.refreshCron).
+  // The 5s game tick + market fetchers.
+  startGameLoop();
+
+  // Slow cron: snapshot history + petEngine health/death rules.
   cron.schedule(config.refreshCron, async () => {
     try {
       const out = await refreshPets();

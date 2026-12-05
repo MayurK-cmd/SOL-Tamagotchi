@@ -1,0 +1,265 @@
+# GAME_LOGIC.md
+
+Game logic spec for Crypto Tamagotchi (CoinGecko Long Tail hackathon).
+Written Dec 5, 2026 from the design decisions made with Mayur on WhatsApp.
+Claude Code: read this after PRD.md and ARCHITECTURE.md. Where this file disagrees with TASKS.md, this file wins.
+
+---
+
+## 0. What changes vs the current build (TASKS.md sections 0-4 done)
+
+| Area | Was | Now |
+|---|---|---|
+| Pet engine refresh | `refreshPets` cron every 5 min | 5s game tick, server pushes smoothed state; data fetch stays throttled (see section 2) |
+| Pet model | market stats + mood only | adds care loop: needs, tasks, aging, offline aging (section 3) |
+| Token slots | max 3 tokens, unassigned roles | 3 named slots: CORE, NEEDS, SPECIAL. Player picks which token goes in each. No auto-assign (section 1) |
+| Stablecoins | not handled | excluded from slot picking, with a fallback heuristic. Warning for tokens under $1 or with low volatility (section 1) |
+| Battles (TASKS.md section 6) | 24h price duel, `settleBattles` cron | real-time turn-based battles over WebSocket, max 3 powers, one per token (section 4). Delete the 24h duel and its cron from the plan |
+| SOL on battle (TASKS.md section 8) | memo tx on settle | real devnet escrow: both bets locked in a PDA before the fight, winner takes 85% of pool, 15% platform fee (section 5). Keep the memo + Solscan link on settle |
+
+Keep as-is: sections 0-4 that are done (setup, CoinGecko service, auth, pets CRUD, petEngine computePetState + tests, sprites, stat bars, CoinGecko attribution). The care loop and battles build on top of them.
+
+---
+
+## 1. Tokens and slots
+
+Each pet has exactly 3 token slots. The player picks which token goes in each slot. No auto-assign. Slots can be re-picked later (PUT /api/pets/:id/tokens already exists; extend it with slot names).
+
+- **CORE** - the pet's identity. Drives base HP and attack power in battle, and mood in the care loop.
+- **NEEDS** - drives how fast needs drain and how effective tasks are.
+- **SPECIAL** - powers the pet's Special move in battle.
+
+### Stablecoin exclusion
+
+Stablecoins never move, so they make boring pets. Block them at slot-assign time:
+
+1. Category check: if the CoinGecko token detail lists the `stablecoins` category (or the onchain token is a known stable), reject with "stablecoins don't move, pick a token with some life".
+2. Heuristic backup (covers unlabeled stables): reject if `abs(current_price - 1) < 0.02` AND `abs(price_change_percentage_24h) < 0.5` AND 7d range < 1%.
+
+### Warnings (warn, don't block)
+
+- `current_price < 1` (USD): warn "this token is under $1, this pet will be sleepy".
+- Low volatility: 7d price range (`(high_7d - low_7d) / current_price`) < 5%: warn "this token barely moves, this pet will be sleepy".
+
+### Data fields used
+
+From `/coins/markets` (already in `getMarkets`): `current_price`, `price_change_percentage_24h`, `price_change_percentage_7d_in_currency`, `total_volume`, `market_cap`, `high_24h`, `low_24h`.
+
+From GeckoTerminal onchain (already in `getOnchainToken` / `getTokenPools`; needs the Demo key, keyless returns 401):
+- pool `reserve_in_usd` (real liquidity)
+- pool `volume_usd.h24`
+- trades endpoint for recent trade count and buy/sell ratio (this is the fast signal for Solana tokens, updates in near real time)
+
+---
+
+## 2. Market data -> pet stats pipeline
+
+### Tick architecture
+
+Two clocks, deliberately separate:
+
+- **Data fetch (server, throttled):** poll `/coins/markets` for all tracked token ids in one batched call every 60s (free-tier safe). Poll onchain pools/trades every 10-15s for Solana tokens when the Demo key is set. Cache everything in `services/cache.js`.
+- **Game tick (5s):** every 5s the server recomputes smoothed stats from the latest cached data and pushes to connected clients over the WebSocket. The pet feels alive at 5s cadence without hammering the API.
+
+### Smoothing
+
+Raw market values jump when a fetch lands. Smooth with an exponential moving average per token per metric:
+
+```
+smoothed = alpha * latest + (1 - alpha) * smoothed    // alpha = 0.3
+```
+
+Between fetches, `latest` holds the last fetched value, so the EMA decays toward it smoothly. Store `smoothed` on the TokenSnapshot.
+
+### Stat formulas (all outputs clamped 0-100)
+
+Per token, from smoothed metrics:
+
+```
+momentum  = clamp(50 + 5 * pc24h, 0, 100)            // pc24h = price_change_percentage_24h
+strength  = clamp(12.5 * (log10(market_cap) - 6), 0, 100)     // 1e6 -> 0, 1e10 -> 50, 1e14 -> 100
+vitality  = clamp(12.5 * (log10(liquidity_usd) - 4), 0, 100)  // liquidity: pool reserve_in_usd, fallback total_volume
+activity  = clamp(10 * log10(trades_24h + 1), 0, 100)         // onchain trade count; fallback: volume/market_cap ratio * 500
+```
+
+Pet stats from slots:
+
+```
+maxHp    = 60 + 0.4 * core.strength
+attack   = 5  + 0.3 * core.momentum + 0.1 * core.strength
+defense  = 0.2 * core.vitality                       // flat damage reduction
+needDrainMultiplier = 1.5 - 0.01 * needs.vitality    // rich liquidity = slower drain, range 0.5..1.5
+taskBoostMultiplier = 0.5 + 0.01 * needs.momentum    // pumping needs-token = tasks restore more
+specialPower = 10 + 0.4 * special.activity + 0.2 * special.momentum
+specialVariance = clamp(special 7d range pct / 2, 5, 40)   // % random swing on the special
+```
+
+Existing `computePetState` keeps its pump/dump/low-liquidity/rug-death logic; the stats above feed it, and a rug-dead pet cannot battle until revived (section 6).
+
+---
+
+## 3. Care loop (Adopt Me style)
+
+### Needs
+
+Four needs, each 0-100, stored on the pet:
+
+```
+hunger, energy, hygiene, happiness
+```
+
+Decay per real minute, multiplied by `needDrainMultiplier`:
+
+```
+hunger    -0.50/min
+energy    -0.35/min
+hygiene   -0.20/min
+happiness -0.30/min, then +0.1 * (core.momentum - 50) / 10   // pumping core token cheers the pet up
+```
+
+### Tasks (player actions, POST /api/pets/:id/task)
+
+| Task | Effect (x taskBoostMultiplier) | Cooldown |
+|---|---|---|
+| feed | hunger +40 | 30 min |
+| play | happiness +35, energy -10 | 20 min |
+| clean | hygiene +50 | 60 min |
+| rest | energy +50 applied over 10 min, pet can't battle while resting | 60 min |
+
+Each completed task also gives care points: feed 2, play 2, clean 1, rest 1.
+
+### Care level
+
+```
+careLevel = 0.3*hunger + 0.2*energy + 0.2*hygiene + 0.3*happiness   // 0-100
+```
+
+Care level gates battle performance (section 4) and shows as the pet's mood alongside the market mood.
+
+### Aging
+
+Stages: egg -> baby -> teen -> adult. Driven by care points, not raw wall-clock, so caring is what grows the pet:
+
+```
+baby:  hatch task after egg (one action, free)
+teen:  30 care points
+adult: 100 care points
+```
+
+### Offline aging (Pet Pens style)
+
+When the player is away (no API calls for >30 min):
+
+- needs drain at 0.5x rate
+- care points accrue at 0.25x rate (background growth)
+- market still moves stats; if the core token rugs while away, the pet can still die
+
+On return, show a "while you were gone" summary: time away, needs lost, care points gained, biggest token move, anything that died or hatched. Compute it from stored timestamps and TokenSnapshot history, no extra cron needed.
+
+---
+
+## 4. Battles (v1): real-time, turn-based
+
+Pokemon-style. Each pet has max 3 powers, one per token slot:
+
+| Power | Slot | Effect |
+|---|---|---|
+| Strike | CORE | damage = attack, scaled by core.momentum |
+| Mend | NEEDS | heal = 8 + 0.2 * careLevel; on low care becomes Guard (halve next hit instead) |
+| Special | SPECIAL | damage = specialPower, random +/- specialVariance % swing |
+
+### Flow
+
+1. Player queues with a pet + bet amount (devnet SOL). Both players must bet the same amount.
+2. Match found: server creates the battle, both clients get `matched`.
+3. **Escrow first, fight second.** Both players sign a tx depositing the bet into the battle PDA. Battle does not start until both deposits confirm on devnet.
+4. Turns alternate, attacker chosen by higher `core.activity` on turn 1, then alternating. 15s pick timer per turn; timeout auto-picks Strike.
+5. Battle ends on HP <= 0, or after 15 turns (higher HP% wins, tie -> higher careLevel wins).
+6. Settle: server authority signs `settle_battle(winner)`. PDA pays 85% of pool to winner, 15% to platform fee wallet. Memo tx records battle id; store both signatures, show Solscan links.
+7. Disconnect: 30s reconnect window, then forfeit = loss.
+
+### Turn resolution (pseudo-code)
+
+```js
+function resolveTurn(attacker, defender, move) {
+  const careMult = 0.7 + 0.3 * (attacker.careLevel / 100);   // neglected pets fight worse
+  let dmg = 0, heal = 0;
+
+  if (move === 'strike') {
+    dmg = attacker.attack * careMult;
+  } else if (move === 'mend') {
+    if (attacker.careLevel >= 40) heal = (8 + 0.2 * attacker.careLevel);
+    else defender.guardNext = true;                          // desperate guard
+  } else if (move === 'special') {
+    if (attacker.specialCooldown > 0) move = 'strike';       // fall back
+    else {
+      const swing = 1 + (rand(-1, 1) * attacker.specialVariance / 100);
+      dmg = attacker.specialPower * swing * careMult;
+      attacker.specialCooldown = 3;
+    }
+  }
+
+  const crit = Math.random() < 0.15;
+  if (crit) dmg *= 1.5;
+  dmg = Math.max(1, dmg - defender.defense);
+  if (defender.guardNext) { dmg *= 0.5; defender.guardNext = false; }
+
+  defender.hp = Math.max(0, defender.hp - dmg);
+  attacker.hp = Math.min(attacker.maxHp, attacker.hp + heal);
+  attacker.specialCooldown = Math.max(0, attacker.specialCooldown - 1);
+  return { move, dmg, heal, crit };
+}
+```
+
+Every turn result goes into the battle's event list, so the client can replay the fight (fits the existing GSAP battle-replay plan in UI.md).
+
+### WebSocket protocol
+
+Auth: same JWT as HTTP, sent on upgrade.
+
+- client -> server: `queue { petId, betLamports }`, `pick { battleId, move }`, `forfeit { battleId }`, `ping`
+- server -> client: `matched { battleId, opponent pet, escrowAddress }`, `escrow_ready`, `state { battle }`, `turn_result { event }`, `battle_end { winnerId, txSigs }`, `error { code }`
+
+Battle model fields: players[2], pets[2], betLamports, escrowAddress, status (funding | active | settling | done | refunded), turns[], winner, txSigs.
+
+---
+
+## 5. Devnet escrow (this fixes the SOL-sus bug)
+
+SOL-sus had `place_bet` that never moved SOL. Don't repeat that: bets must actually transfer into a program-owned PDA before the fight starts.
+
+Minimal Anchor program, one PDA per battle (`seeds = ["battle", battle_id]`):
+
+- `init_battle(battle_id, player_a, player_b, bet_lamports)` - creates PDA
+- `deposit()` - called by each player, transfers bet into the PDA. Program tracks who paid.
+- `settle(winner)` - only callable by the server authority keypair. Pays 85% of balance to winner, 15% to fee wallet, closes PDA.
+- `refund()` - server authority only, returns deposits (battle cancelled, opponent never joined, timeout).
+
+Trust note for the README: server authority can in theory steal the pot. Fine for a devnet hackathon demo; mainnet would need a verifiable randomness/oracle settle or multi-sig. Devnet SOL only, no real money.
+
+---
+
+## 6. Edge cases and anti-abuse
+
+- **Rug death:** existing petEngine rug logic stands. A dead pet can't battle. Revive = 3 feed tasks within 24h, resets care points to baby stage but keeps the token slots.
+- **Thin data:** if onchain data is missing (no Demo key or token not indexed), fall back to `/coins/markets` fields and mark the pet "low data" in the UI. Activity falls back to volume/mcap ratio.
+- **Stablecoin drift:** if a slotted token later passes the stablecoin heuristic, warn on the pet page, don't force-remove.
+- **Bet spam:** one active battle per player; queue timeout 2 min with auto-refund.
+- **Rate limits:** batched `/coins/markets` every 60s for all pets; onchain every 10-15s; 429 backoff already exists in `services/coingecko.js`.
+
+---
+
+## 7. Build order for Claude Code
+
+1. Extend Pet model: slots {core, needs, special}, needs {hunger, energy, hygiene, happiness}, carePoints, stage, lastSeenAt. Migrate PUT /api/pets/:id/tokens to slot names.
+2. Slot validation service: stablecoin category + heuristic block, under-$1 and low-volatility warnings. Unit tests: USDC rejected, fake stable rejected by heuristic, $0.5 token warns.
+3. Stat pipeline: smoothing EMA + stat formulas in petEngine (keep existing tests, add formula tests).
+4. 5s game tick: WebSocket server (socket.io or ws), JWT auth on upgrade, pushes smoothed pet state. Replace the 5-min `refreshPets` cron for live state (keep a slow cron for TokenSnapshot history).
+5. Care loop: task endpoint with cooldowns, decay job, offline-aging calc on GET /api/pets/:id, "while you were gone" payload.
+6. Aging: care points, stage transitions, hatch task.
+7. Anchor escrow program (devnet): init, deposit, settle, refund. Deploy to devnet, store program id in env.
+8. Battle service: queue, matchmaking, turn resolver, timers, forfeit. Unit tests for resolver (deterministic rng seed).
+9. Client battle UI last (Mayur said UI comes later; for now a minimal text/JSON battle page to demo the loop).
+10. Update README: what's new since Dec 1, escrow trust note, CoinGecko attribution stays on every market-data screen.
+
+Submission reminders (from the hackathon brief): CoinGecko API key form closes Dec 12 23:59 UTC, submission Dec 15 with 3-min demo video + public repo.

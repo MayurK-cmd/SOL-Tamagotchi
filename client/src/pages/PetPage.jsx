@@ -1,85 +1,71 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { api } from '../lib/api.js';
+import { useLivePet } from '../hooks/useLivePet.js';
 import HabitatScene from '../components/HabitatScene.jsx';
 import PetSprite from '../components/PetSprite.jsx';
 import StatBar from '../components/StatBar.jsx';
-import TokenPicker from '../components/TokenPicker.jsx';
+import SlotPicker from '../components/SlotPicker.jsx';
+import CarePanel from '../components/CarePanel.jsx';
 import LoadingHabitat from '../components/LoadingHabitat.jsx';
 import TokenLogo from '../components/TokenLogo.jsx';
 import Attribution from '../components/Attribution.jsx';
 
-// Mirrors server/src/config.js pet.stages (XP thresholds).
-const STAGES = [
-  { name: 'egg', label: 'Egg', min: 0 },
-  { name: 'baby', label: 'Baby', min: 100 },
-  { name: 'teen', label: 'Teen', min: 400 },
-  { name: 'adult', label: 'Adult', min: 1000 }
-];
-const STALE_AFTER_MS = 5 * 60 * 1000; // the engine refreshes every minute; 5 min late means delayed
-
+const STAGES = ['egg', 'baby', 'teen', 'adult'];
 const MOOD_COPY = {
-  happy: 'Your pet is feeling great!',
+  happy: 'Feeling great!',
   calm: 'A quiet day in the habitat.',
-  sad: 'Your food basket has had a rough day.',
+  sad: 'The food basket has had a rough day.',
   sick: 'Your pet needs attention.'
 };
 
-function growth(xp = 0) {
-  const idx = STAGES.reduce((acc, s, i) => (xp >= s.min ? i : acc), 0);
-  const next = STAGES[idx + 1];
-  if (!next) return { pct: 100, text: `${xp} XP · MAX` };
-  const span = next.min - STAGES[idx].min;
-  return { pct: ((xp - STAGES[idx].min) / span) * 100, text: `${xp}/${next.min}` };
+const NEED_META = [
+  { key: 'hunger', label: 'Hunger' },
+  { key: 'energy', label: 'Energy' },
+  { key: 'hygiene', label: 'Hygiene' },
+  { key: 'happiness', label: 'Happiness' }
+];
+
+function stageProgress(stage, carePoints) {
+  const i = STAGES.indexOf(stage);
+  const next = STAGES[i + 1];
+  const thresholds = { egg: 0, baby: 30, teen: 100, adult: 100 };
+  if (!next) return { pct: 100, text: `${carePoints} care pts · MAX` };
+  const target = thresholds[next];
+  const base = thresholds[stage];
+  const pct = Math.min(100, Math.max(0, ((carePoints - base) / (target - base)) * 100));
+  return { pct, text: `${Math.floor(carePoints)}/${target} care` };
 }
 
-function healthVariant(health, mood) {
-  if (health < 25) return 'danger';
-  if (health < 40 || mood === 'sick') return 'warning';
-  return 'health';
-}
-
-function freshness(lastUpdated, now) {
-  const t = lastUpdated ? new Date(lastUpdated).getTime() : NaN;
-  if (Number.isNaN(t)) return { stale: true, text: 'Market update time unavailable' };
-  const age = Math.max(0, now - t);
-  const mins = Math.floor(age / 60000);
-  if (age > STALE_AFTER_MS) return { stale: true, text: `Market update is taking a little longer. Last update ${mins} min ago.` };
-  return { stale: false, text: mins < 1 ? 'Last market update: just now' : `Last market update: ${mins} min ago` };
+function slotFresh(slots) {
+  const times = ['core', 'needs', 'special']
+    .map(k => slots?.[k]?.updatedAt)
+    .filter(Boolean)
+    .map(Number);
+  if (!times.length) return { stale: true, text: 'No market data yet - pick slots first.' };
+  const age = Date.now() - Math.max(...times);
+  if (age > 5 * 60000) return { stale: true, text: `Market data delayed (${Math.floor(age / 60000)} min old).` };
+  return { stale: false, text: age < 65000 ? 'Market data: just updated' : `Market data: ${Math.floor(age / 60000)} min old` };
 }
 
 export default function PetPage() {
   const { id } = useParams();
-  const [pet, setPet] = useState(null);
-  const [error, setError] = useState('');
+  const { pet, connected, away, refresh, setPet } = useLivePet(id);
   const [now, setNow] = useState(Date.now());
 
-  async function load() {
-    try {
-      const { pet } = await api.get(`/api/pets/${id}`);
-      setPet(pet);
-      setError('');
-    } catch (e) {
-      setError(e.message);
-    }
-  }
-
   useEffect(() => {
-    load();
-    const timer = setInterval(load, 5000); // refresh while the cron runs
-    const tick = setInterval(() => setNow(Date.now()), 30000);
-    return () => { clearInterval(timer); clearInterval(tick); };
-  }, [id]);
+    const t = setInterval(() => setNow(Date.now()), 10000);
+    return () => clearInterval(t);
+  }, []);
 
-  if (!pet && error) return <p className="notice notice--error" role="alert">{error}</p>;
   if (!pet) return <LoadingHabitat text="Loading your habitat…" />;
 
   const dead = pet.status === 'dead';
-  const stage = STAGES.find(s => s.name === pet.stage);
-  const xp = growth(pet.xp);
-  const fresh = freshness(pet.lastUpdated, now);
-  const health = Math.round(Math.max(0, Math.min(100, pet.health ?? 0)));
-  const tokensWithData = (pet.tokens || []).filter(t => t.data);
+  const growth = stageProgress(pet.stage, pet.carePoints || 0);
+  const health = Math.round(pet.health ?? 0);
+  const fresh = slotFresh(pet.slots);
+  const slotTokens = ['core', 'needs', 'special']
+    .map(k => ({ key: k, ...pet.slots?.[k] }))
+    .filter(s => s.id);
 
   return (
     <div className="pet-layout">
@@ -92,10 +78,14 @@ export default function PetPage() {
           <div className="lcd">
             <div className="lcd__head">
               <span className="lcd__name">{pet.name}</span>
-              <span className="lcd__badge">{dead ? 'Passed away' : (stage?.label || pet.stage)}</span>
+              <span className="lcd__badge">{dead ? 'Passed away' : pet.stage}</span>
             </div>
-            <StatBar label="Health" value={health} variant={healthVariant(health, pet.mood)} valueText={`${health}%`} />
-            <StatBar label="Growth" value={xp.pct} variant="xp" valueText={xp.text} />
+            <StatBar label="Health" value={health} variant={health < 25 ? 'danger' : health < 40 ? 'warning' : 'health'} valueText={`${health}%`} />
+            <StatBar label="Care" value={pet.careLevel} variant="xp" valueText={`${pet.careLevel}%`} />
+            <StatBar label="Growth" value={growth.pct} variant="xp" valueText={growth.text} />
+            {NEED_META.map(n => (
+              <StatBar key={n.key} label={n.label} value={pet.needs?.[n.key]} variant="need" valueText={`${Math.round(pet.needs?.[n.key] ?? 0)}%`} />
+            ))}
             <p className="lcd__mood">
               Mood: {pet.mood}. {dead ? '' : (MOOD_COPY[pet.mood] || '')}
             </p>
@@ -103,51 +93,54 @@ export default function PetPage() {
           </div>
 
           <div className="controls" style={{ marginTop: 14 }}>
-            <a className="btn btn--toy" href="#food-basket">Food basket</a>
-            <span className="coming-soon">Scenes · coming soon</span>
+            <a className="btn btn--toy" href="#slots">Food slots</a>
+            <span className="coming-soon">{connected ? 'Live · 5s' : 'Live reconnecting…'}</span>
           </div>
         </section>
 
-        {error && (
-          <p className="notice notice--warn" role="status">
-            Can't reach the habitat right now. Showing the last known state.
-          </p>
-        )}
-        {dead && (
-          <p className="notice notice--error" role="status">
-            {pet.name} has died{pet.deathReason ? `: ${pet.deathReason}` : '.'}
-          </p>
+        {away && (
+          <section className="panel" aria-label="While you were gone">
+            <div className="panel__title"><h2>While you were gone</h2></div>
+            <p className="panel__hint">
+              Away {away.minutes >= 60 ? `${Math.floor(away.minutes / 60)} h ${away.minutes % 60} min` : `${away.minutes} min`}
+              {' '}· care +{away.careGained}
+              {away.biggestMove && <> · biggest move: {away.biggestMove.symbol} {away.biggestMove.move > 0 ? '+' : ''}{away.biggestMove.move}%</>}
+            </p>
+          </section>
         )}
       </div>
 
       <div className="pet-layout__side">
-        <section className="panel" id="food-basket">
-          <div className="panel__title"><h2>What your pet eats</h2></div>
-          <p className="panel__hint">Up to 3 tokens. How they perform shapes your pet's mood and health.</p>
-          <TokenPicker pet={pet} onSave={load} />
+        <section className="panel">
+          <div className="panel__title"><h2>Care for {pet.name}</h2></div>
+          <CarePanel pet={pet} onUpdate={setPet} />
         </section>
 
-        {tokensWithData.length > 0 && (
+        <section className="panel" id="slots">
+          <div className="panel__title"><h2>Food slots</h2></div>
+          <p className="panel__hint">CORE drives HP and mood, NEEDS drives care, SPECIAL powers the battle move.</p>
+          <SlotPicker pet={pet} onSave={refresh} />
+        </section>
+
+        {slotTokens.length > 0 && (
           <section className="panel">
             <div className="panel__title"><h2>Today's menu</h2></div>
             <div className="food-grid">
-              {tokensWithData.map(t => {
-                const { price, change24h } = t.data;
-                const hasChange = change24h !== null && change24h !== undefined;
-                const up = hasChange && change24h >= 0;
+              {slotTokens.map(s => {
+                const up = (s.change24h ?? 0) >= 0;
                 return (
-                  <div key={t.id} className="food-card">
+                  <div key={s.id} className="food-card">
                     <div className="food-card__head">
-                      <TokenLogo src={t.thumb} symbol={t.symbol || t.id} />
-                      <span className="food-card__symbol">{t.symbol || t.id}</span>
+                      <TokenLogo src={s.thumb} symbol={s.symbol || s.id} />
+                      <span className="food-card__symbol">{(s.symbol || s.id).toUpperCase()}</span>
+                      <span className="food-card__slot pixel-font">{s.key}</span>
                     </div>
-                    {price !== null && price !== undefined && <div className="food-card__price">${price}</div>}
-                    {hasChange && (
+                    {s.price != null && <div className="food-card__price">${s.price < 0.01 ? s.price.toExponential(2) : s.price}</div>}
+                    {s.change24h != null && (
                       <div className={`food-card__change food-card__change--${up ? 'up' : 'down'}`}>
-                        {up ? '▲ ' : '▼ '}{up ? '+' : ''}{change24h?.toFixed?.(2)}% 24h
+                        {up ? '▲ +' : '▼ '}{s.change24h.toFixed(2)}% 24h
                       </div>
                     )}
-                    {hasChange && <div className="food-card__effect">{up ? 'Energising' : 'Sour today'}</div>}
                   </div>
                 );
               })}

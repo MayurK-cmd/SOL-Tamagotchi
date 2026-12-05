@@ -6,7 +6,37 @@ export const config = {
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
   mongoUri: process.env.MONGODB_URI || '',
   jwtSecret: process.env.JWT_SECRET || 'dev-secret-change-me',
-  refreshCron: '* * * * *', // every minute
+  refreshCron: '* * * * *', // snapshot history, every minute
+  game: {
+    tickMs: 5000,              // game tick: recompute + push pet state
+    fetchMarketsMs: 60_000,    // batched /coins/markets for ALL tracked tokens
+    fetchOnchainMs: 15_000,    // onchain pools/trades for slotted Solana tokens
+    persistNeedsMs: 15_000,    // how often the game loop writes needs to Mongo
+    emaAlpha: 0.3,            // smoothing factor
+    awayAfterMs: 30 * 60_000,  // "offline" once no activity for 30 min
+    awayNeedDrainMult: 0.5,   // needs drain at 0.5x while away
+    awayCareRate: 0.25,       // care points accrue at 0.25x while away
+    needDrainPerMin: { hunger: 0.5, energy: 0.35, hygiene: 0.2, happiness: 0.3 },
+    // Tasks: effect on needs (before taskBoostMultiplier), care points, cooldown.
+    tasks: {
+      feed:  { effects: { hunger: 40 }, care: 2, cooldownMin: 30 },
+      play:  { effects: { happiness: 35, energy: -10 }, care: 2, cooldownMin: 20 },
+      clean: { effects: { hygiene: 50 }, care: 1, cooldownMin: 60 },
+      rest:  { effects: { energy: 50 }, care: 1, cooldownMin: 60, restMin: 10 },
+      hatch: { effects: {}, care: 0, cooldownMin: 0 }
+    },
+    careLevelWeights: { hunger: 0.3, energy: 0.2, hygiene: 0.2, happiness: 0.3 },
+    // Aging by care points (GAME_LOGIC section 3). Egg -> baby is the hatch task.
+    careStages: { baby: 0, teen: 30, adult: 100 },
+    reviveFeedsNeeded: 3,
+    stablecoin: {
+      priceBand: 0.02,          // |price - 1| < this
+      changeBand: 0.5,          // |24h change| < this (percent)
+      range7dBand: 1,           // 7d range < this (percent)
+      warnUnderPrice: 1,        // warn when price < $1
+      lowVolWarnRange: 5        // warn when 7d range < 5%
+    }
+  },
   coingecko: {
     baseUrl: process.env.COINGECKO_BASE_URL || 'https://api.coingecko.com/api/v3',
     apiKey: process.env.COINGECKO_API_KEY || '',

@@ -414,3 +414,29 @@ a { color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Game logic additions (slots, care, needs) ---------- */
+.stat-meter--need .stat-meter__cell--on { background: var(--water); outline: 1px solid var(--screen-ink); outline-offset: -1px; }
+
+.slot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 8px; }
+.slot-card { position: relative; padding: 10px; background: #fffef2; border: 2px solid var(--panel-edge); border-radius: 12px; box-shadow: inset 0 2px 0 rgba(255,255,255,0.7); }
+.slot-card--picking { border-color: var(--accent-pink); box-shadow: 0 0 0 2px rgba(216, 90, 155, 0.35); }
+.slot-card__title { font-size: 13px; font-weight: 700; color: var(--screen-ink); }
+.slot-card__hint { font-size: 11.5px; color: var(--muted-ink); margin: 4px 0 8px; }
+.slot-card__token { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; padding-right: 40px; }
+.food-card__slot { font-size: 10px; color: var(--muted-ink); margin-left: auto; padding-right: 36px; }
+
+.care-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.care-btn {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 12px 8px; cursor: pointer;
+  background: var(--panel); border: 2px solid var(--panel-edge); border-radius: 14px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.7), 0 3px 0 var(--panel-edge);
+  font-family: var(--font-ui); font-weight: 800; color: var(--ink);
+}
+.care-btn:hover:not(:disabled) { background: #fafae6; }
+.care-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--panel-edge); }
+.care-btn:disabled { opacity: 0.55; cursor: default; }
+.care-btn__icon { font-size: 22px; }
+.care-btn__label { font-size: 13px; }
+.care-btn__cd { position: absolute; top: 4px; right: 6px; font-size: 10.5px; font-weight: 700; color: var(--warning); }
