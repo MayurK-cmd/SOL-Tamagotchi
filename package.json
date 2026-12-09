@@ -1,0 +1,10 @@
+{
+  "name": "stxcg-workspace",
+  "private": true,
+  "scripts": {
+    "anchor:build":        "wsl -- bash -lc 'cd /mnt/d/code/web3/STxCG && anchor build'",
+    "anchor:test":         "wsl -- bash -lc 'cd /mnt/d/code/web3/STxCG && anchor test --skip-deploy'",
+    "anchor:deploy:devnet": "wsl -- bash -lc 'cd /mnt/d/code/web3/STxCG && anchor deploy --provider.cluster devnet'",
+    "anchor:smoke":        "wsl -- bash -lc 'cd /mnt/d/code/web3/STxCG && node scripts/duelSmoke.mjs'"
+  }
+}
