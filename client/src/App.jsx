@@ -8,6 +8,8 @@ import SignIn from './pages/SignIn.jsx';
 import Home from './pages/Home.jsx';
 import HatchPet from './pages/HatchPet.jsx';
 import PetPage from './pages/PetPage.jsx';
+import DuelLobby from './pages/DuelLobby.jsx';
+import DuelBattle from './pages/DuelBattle.jsx';
 
 export default function App() {
   const { me, loading, reload, logout } = useSession();
@@ -49,6 +51,8 @@ export default function App() {
           <Route path="/" element={me ? <Home me={me} reload={reload} /> : <SignIn reload={reload} />} />
           <Route path="/hatch" element={me ? <HatchPet reload={reload} /> : <Navigate to="/" />} />
           <Route path="/pet/:id" element={me ? <PetPage /> : <Navigate to="/" />} />
+          <Route path="/duel" element={me ? <DuelLobby /> : <Navigate to="/" />} />
+          <Route path="/duel/:id" element={me ? <DuelBattle /> : <Navigate to="/" />} />
         </Routes>
       </main>
     </div>

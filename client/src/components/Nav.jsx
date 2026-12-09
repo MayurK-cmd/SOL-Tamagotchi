@@ -11,6 +11,7 @@ export default function Nav({ me }) {
         <span>CryptoTama</span>
       </Link>
       <div className="header-actions">
+        {me && <a href="/duel" className="btn btn--small" style={{ marginRight: 4 }}>⚔️ Duel</a>}
         <MusicToggle me={me} />
         <WalletMultiButton />
       </div>
