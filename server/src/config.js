@@ -62,6 +62,31 @@ export const config = {
     },
     tokens: ['bonk', 'raydium', 'jito-governance-token']
   },
+  duel: {
+    // Anchor program (devnet).
+    programId: process.env.DUEL_PROGRAM_ID || 'CFoXhBohU6BzjDrfzmWfnZXuUzWAMNYqGpQxLjd5ittR',
+    rpcUrl: process.env.SOLANA_RPC_URL || 'https://api.devnet.solana.com',
+    // Server authority for settle/cancel (base58 secret key in env, never logged).
+    // treasuryWallet receives the 15% fee.
+    treasuryWallet: process.env.DUEL_TREASURY_WALLET || '',
+    // Bot fallback: if true and queue waits > queueTimeoutMs, matchmake vs LocalBot.
+    botFallback: process.env.DUEL_BOT_FALLBACK === 'true',
+    // Timing (ms).
+    pickTimerMs:         20_000,
+    reconnectWindowMs:   60_000,
+    depositTimeoutMs:    10 * 60_000,
+    queueTimeoutMs:      2 * 60_000,
+    // Battle constants.
+    roundCap:        30,
+    mendCooldown:     3,
+    specialCooldown:  4,
+    minDamage:        3,
+    critChance:       0.15,
+    critMultiplier:   1.5,
+    mendBase:        15,
+    winnerBps: 8500,
+    treasuryBps: 1500
+  },
   pet: {
     maxTokens: 3,
     species: ['cat', 'dog', 'turtle', 'fox'],

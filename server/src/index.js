@@ -13,8 +13,10 @@ import { petsRouter } from './routes/pets.js';
 import { tokensRouter } from './routes/tokens.js';
 import { demoRouter } from './routes/demo.js';
 import { pushRouter } from './routes/push.js';
+import { duelsRouter } from './routes/duels.js';
 import { refreshPets } from './jobs/refreshPets.js';
 import { startGameLoop } from './jobs/gameLoop.js';
+import { startDepositPoller } from './jobs/depositPoller.js';
 import { attachWs } from './ws.js';
 import http from 'node:http';
 
@@ -33,6 +35,7 @@ app.use('/api', petsRouter);
 app.use('/api', tokensRouter);
 app.use('/api', demoRouter);
 app.use('/api', pushRouter);
+app.use('/api', duelsRouter);
 
 // 404 for unknown API paths.
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));
@@ -62,6 +65,7 @@ async function start() {
 
   // The 5s game tick + market fetchers.
   startGameLoop();
+  startDepositPoller();
 
   // Slow cron: snapshot history + petEngine health/death rules.
   cron.schedule(config.refreshCron, async () => {
