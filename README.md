@@ -58,8 +58,20 @@ Copy `server/.env.example` to `server/.env` and fill in your values. Without `MO
 ## Tests
 
 ```
-cd server && npm test    # 22+ unit tests: pet engine, auth signatures, CoinGecko wrapper
+cd server && npm test    # 45 unit tests: pet engine, auth signatures, CoinGecko wrapper, risk warnings
 ```
+
+## What was added (v2)
+
+Four features were added on top of the original build:
+
+1. **Solana-pool-only token search** — the token picker now only shows tokens that have a live Solana DEX pool on CoinGecko. Tokens without a pool are filtered server-side before the results reach the UI; assigning a non-Solana token via a crafted request is also blocked at the slot endpoint. If nothing matches, the UI says "No Solana pool data for this token."
+
+2. **Demo mode** — set `DEMO_MODE=true` in `.env`. A panel appears on the pet page with two buttons: "Instant Adult" (creates a pre-aged pet with 3 tokens already assigned, seeded with fixture data) and "Simulate Rug" (crashes the CORE token's live data so the death screen can be shown in under a minute). The game clock runs 60x faster in demo mode. Demo actions are blocked server-side when `DEMO_MODE` is off; demo pets are marked and kept out of real rankings.
+
+3. **Nonce hardening** — the wallet sign-in message now includes a domain, nonce and issued-at timestamp. The nonce is marked used atomically on first verify (using `findOneAndUpdate`, not `findOneAndDelete`), so two requests cannot both pass. Replayed, expired and wrong-wallet nonces all return 401. Added a replay-detection test.
+
+4. **Early death warning** — the game tick checks every token's 24h price change and liquidity. A token at risk (down 50%+ or liquidity almost gone) adds a warning to the pet, sets a "worried" mood, and shows an amber banner naming the token and the drop. Browser push notifications (Web Push + service worker) fire once per risk episode after the player has hatched their first pet, if permission is granted. The warning runs before the death logic, so the player always sees the banner first. Thresholds are in `config.js`.
 
 ## Credits
 

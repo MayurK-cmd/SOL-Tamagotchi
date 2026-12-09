@@ -52,6 +52,16 @@ export const config = {
   auth: {
     nonceTtlMs: 5 * 60 * 1000
   },
+  demo: {
+    enabled: process.env.DEMO_MODE === 'true',
+    speedMultiplier: 60,                     // game clock 60x faster in demo
+    rugCrashChange: -90,                     // forced crash for rug simulation
+    riskThresholds: {                        // also used by feature 4
+      priceDropPct: 50,
+      liquidityDropPct: 60
+    },
+    tokens: ['bonk', 'raydium', 'jito-governance-token']
+  },
   pet: {
     maxTokens: 3,
     species: ['cat', 'dog', 'turtle', 'fox'],

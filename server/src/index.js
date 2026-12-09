@@ -11,6 +11,8 @@ import { authRouter } from './routes/auth.js';
 import { meRouter } from './routes/me.js';
 import { petsRouter } from './routes/pets.js';
 import { tokensRouter } from './routes/tokens.js';
+import { demoRouter } from './routes/demo.js';
+import { pushRouter } from './routes/push.js';
 import { refreshPets } from './jobs/refreshPets.js';
 import { startGameLoop } from './jobs/gameLoop.js';
 import { attachWs } from './ws.js';
@@ -29,6 +31,8 @@ app.use('/api', authRouter);
 app.use('/api', meRouter);
 app.use('/api', petsRouter);
 app.use('/api', tokensRouter);
+app.use('/api', demoRouter);
+app.use('/api', pushRouter);
 
 // 404 for unknown API paths.
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));

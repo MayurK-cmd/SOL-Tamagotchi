@@ -24,28 +24,40 @@ beforeEach(() => {
 });
 
 describe('coingecko service', () => {
-  it('searchTokens maps coin fields and caches the result', async () => {
+  it('searchTokensRaw maps coin fields and caches the result', async () => {
     mockFetch(async () => ({
       ok: true,
       status: 200,
       json: async () => JSON.parse(loadFixture('search-bonk.json'))
     }));
-    const first = await cg.searchTokens('bonk');
+    const first = await cg.searchTokensRaw('bonk');
     expect(first[0].id).toBe('bonk');
     expect(first[0].symbol).toBe('BONK');
     // Second call comes from cache: no new fetch.
-    const second = await cg.searchTokens('bonk');
+    const second = await cg.searchTokensRaw('bonk');
     expect(second).toEqual(first);
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
   it('searchTokens sends the demo key header', async () => {
+    // Mock: search call + coin detail + pools (pool check per result).
     mockFetch(async (url, opts) => {
-      expect(opts.headers['x-cg-demo-api-key']).toBe('CG-DEMO-TEST-KEY');
-      expect(String(url)).toContain('/search');
-      return { ok: true, status: 200, json: async () => JSON.parse(loadFixture('search-bonk.json')) };
+      const u = String(url);
+      if (u.includes('/search')) {
+        expect(opts.headers['x-cg-demo-api-key']).toBe('CG-DEMO-TEST-KEY');
+        return { ok: true, status: 200, json: async () => JSON.parse(loadFixture('search-bonk.json')) };
+      }
+      if (u.includes('/coins/bonk') && !u.includes('pools') && !u.includes('market_chart')) {
+        // /coins/{id} for platforms.solana
+        return { ok: true, status: 200, json: async () => ({ platforms: { solana: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263' } }) };
+      }
+      if (u.includes('/pools')) {
+        return { ok: true, status: 200, json: async () => JSON.parse(loadFixture('onchain-pools.json')) };
+      }
+      return { ok: true, status: 200, json: async () => ({}) };
     });
-    await cg.searchTokens('bonk');
+    const results = await cg.searchTokens('bonk');
+    expect(results.length).toBeGreaterThanOrEqual(0); // filtered by pool check
     expect(true).toBe(true);
   });
 

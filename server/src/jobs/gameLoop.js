@@ -1,10 +1,13 @@
 import { config } from '../config.js';
 import { Pet } from '../models/Pet.js';
+import { User } from '../models/User.js';
 import { getToken } from '../services/liveStore.js';
-import { applyDecay, careLevel } from '../services/careEngine.js';
+import { applyDecay } from '../services/careEngine.js';
 import { petLiveView } from '../services/petLive.js';
 import { broadcastPet, watcherCount } from '../ws.js';
 import { normalizeSpecies } from '../services/species.js';
+import { checkRisk, updateWarnings } from '../services/risk.js';
+import { sendPush } from '../services/push.js';
 
 // The 5s game tick (GAME_LOGIC section 2): decay needs, refresh the live
 // view, push it to watchers, persist needs on a slower cadence.
@@ -17,7 +20,6 @@ export async function gameTick() {
   for (const pet of pets) {
     const minutes = (now - new Date(pet.needsUpdatedAt)) / 60000;
     if (minutes > 0) {
-      // No watchers and no recent API activity -> away rules handled on read.
       const drainMult = needDrainMultiplierFor(pet);
       const coreMomentum = getMomentum(pet.slots?.core?.id);
       pet.needs = applyDecay(pet.needs, minutes, drainMult, coreMomentum);
@@ -29,16 +31,48 @@ export async function gameTick() {
       }
     }
 
+    // Risk check runs before death logic (which is in refreshPets).
+    const risks = checkRisk(pet);
+    const { warnings: nextWarnings, hasNew } = updateWarnings(pet.atRiskWarnings, risks);
+    pet.atRiskWarnings = nextWarnings;
+    if (risks.length > 0) pet.mood = 'sick'; // worried pet
+
     const persistDue = now - lastPersist > config.game.persistNeedsMs;
     if (persistDue) {
       pet.species = normalizeSpecies(pet.species);
       await pet.save();
+      if (hasNew) {
+        firePushWarning(pet, nextWarnings.filter(w => !w._alreadySent));
+      }
     }
+
     if (watcherCount(pet._id) > 0) {
-      broadcastPet(pet._id, { type: 'state', pet: petLiveView(pet) });
+      const view = petLiveView(pet);
+      view.atRiskWarnings = nextWarnings; // include in WS push
+      broadcastPet(pet._id, { type: 'state', pet: view });
     }
   }
   if (now - lastPersist > config.game.persistNeedsMs) lastPersist = now.getTime();
+}
+
+async function firePushWarning(pet, newWarnings) {
+  if (!newWarnings.length) return;
+  try {
+    const user = await User.findOne({ wallet: pet.owner });
+    const sub = user?.pushSubscription;
+    if (!sub) return;
+    const first = newWarnings[0];
+    await sendPush(sub, {
+      title: `⚠️ ${pet.name} is at risk!`,
+      body: `${first.symbol} is down ${first.dropPct}%. Log in to care for your pet.`,
+      tag: `risk-${pet._id}`
+    });
+  } catch (err) {
+    if (err.gone) {
+      // Subscription expired; clear it.
+      await User.findOneAndUpdate({ wallet: pet.owner }, { $unset: { pushSubscription: '' } });
+    }
+  }
 }
 
 function carePointsStage(carePoints) {
@@ -66,9 +100,13 @@ function getMomentum(tokenId) {
 }
 
 export function startGameLoop() {
+  const tickMs = config.demo.enabled
+    ? Math.round(config.game.tickMs / config.demo.speedMultiplier)
+    : config.game.tickMs;
+
   setInterval(() => {
     gameTick().catch(e => console.error('gameTick failed:', e.message));
-  }, config.game.tickMs);
+  }, tickMs);
 
   setInterval(() => {
     import('./fetchers.js').then(m => m.fetchMarkets().catch(e => console.error('fetchMarkets failed:', e.message)));

@@ -27,9 +27,10 @@ describe('wallet signature check', () => {
     const keypair = nacl.sign.keyPair();
     const address = bs58Encode(keypair.publicKey);
     const nonce = 'abc123';
-    const message = new TextEncoder().encode(signMessageText(nonce));
+    const issuedAt = new Date().toISOString();
+    const message = new TextEncoder().encode(signMessageText(nonce, issuedAt));
     const sig = nacl.sign.detached(message, keypair.secretKey);
-    expect(checkSignature(address, nonce, b64(sig))).toBe(true);
+    expect(checkSignature(address, nonce, issuedAt, b64(sig))).toBe(true);
   });
 
   it('rejects a signature from a different wallet', () => {
@@ -37,16 +38,30 @@ describe('wallet signature check', () => {
     const other = nacl.sign.keyPair();
     const address = bs58Encode(other.publicKey);
     const nonce = 'abc123';
-    const message = new TextEncoder().encode(signMessageText(nonce));
+    const issuedAt = new Date().toISOString();
+    const message = new TextEncoder().encode(signMessageText(nonce, issuedAt));
     const sig = nacl.sign.detached(message, keypair.secretKey);
-    expect(checkSignature(address, nonce, b64(sig))).toBe(false);
+    expect(checkSignature(address, nonce, issuedAt, b64(sig))).toBe(false);
   });
 
   it('rejects a wrong message (replayed nonce)', () => {
     const keypair = nacl.sign.keyPair();
     const address = bs58Encode(keypair.publicKey);
-    const message = new TextEncoder().encode(signMessageText('other-nonce'));
+    const issuedAt = new Date().toISOString();
+    const message = new TextEncoder().encode(signMessageText('other-nonce', issuedAt));
     const sig = nacl.sign.detached(message, keypair.secretKey);
-    expect(checkSignature(address, 'abc123', b64(sig))).toBe(false);
+    expect(checkSignature(address, 'abc123', issuedAt, b64(sig))).toBe(false);
+  });
+
+  it('rejects a signature for a different issuedAt (time-tampered replay)', () => {
+    const keypair = nacl.sign.keyPair();
+    const address = bs58Encode(keypair.publicKey);
+    const nonce = 'abc123';
+    const issuedAt = new Date().toISOString();
+    const fakeIssuedAt = new Date(Date.now() - 999999).toISOString();
+    const message = new TextEncoder().encode(signMessageText(nonce, issuedAt));
+    const sig = nacl.sign.detached(message, keypair.secretKey);
+    // Signature was made for issuedAt but we pass fakeIssuedAt to checkSignature.
+    expect(checkSignature(address, nonce, fakeIssuedAt, b64(sig))).toBe(false);
   });
 });

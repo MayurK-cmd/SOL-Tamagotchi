@@ -68,8 +68,9 @@ export async function cgFetch(path, params = {}) {
 // --- Cached helpers (one per endpoint we use) ---
 
 // Search coins. Returns [{ id, symbol, name, thumb, large }].
-export async function searchTokens(query) {
-  const key = `search:${query.toLowerCase()}`;
+// Raw search results (not pool-filtered) — used internally by the pool filter.
+export async function searchTokensRaw(query) {
+  const key = `search-raw:${query.toLowerCase()}`;
   const hit = cache.get(key);
   if (hit) return hit;
   const data = await cgFetch('/search', { query });
@@ -80,6 +81,52 @@ export async function searchTokens(query) {
     thumb: c.thumb,
     large: c.large
   }));
+  cache.set(key, coins, config.cache.searchTtlMs);
+  return coins;
+}
+
+// Check whether a CoinGecko coin has a Solana DEX pool.
+// Uses /coins/{id} `platforms.solana` for a contract address, then confirms with onchain token.
+// Result cached 24h per coin to stay inside rate limits.
+export async function hasSolanaPool(coinId) {
+  const key = `has-sol-pool:${coinId}`;
+  const hit = cache.get(key);
+  if (hit !== undefined) return hit;
+
+  try {
+    const detail = await cgFetch(`/coins/${encodeURIComponent(coinId)}`, {
+      localization: 'false', tickers: 'false', market_data: 'false',
+      community_data: 'false', developer_data: 'false'
+    });
+    const address = detail?.platforms?.solana;
+    if (!address) {
+      cache.set(key, false, 24 * 3600 * 1000);
+      return false;
+    }
+    // Confirm the address has onchain data (pools endpoint).
+    const pools = await cgFetch(`/onchain/networks/solana/tokens/${encodeURIComponent(address)}/pools`);
+    const ok = Array.isArray(pools?.data) && pools.data.length > 0;
+    cache.set(key, ok, 24 * 3600 * 1000);
+    return ok;
+  } catch {
+    // If the API errors (rate limit on this coin), skip it conservatively.
+    cache.set(key, false, 5 * 60 * 1000); // short cache on error so it retries sooner
+    return false;
+  }
+}
+
+// Search coins filtered to those with a Solana DEX pool.
+export async function searchTokens(query) {
+  const key = `search:${query.toLowerCase()}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
+
+  const raw = await searchTokensRaw(query);
+  // Check pool in parallel (up to first 10 results to stay inside rate limits).
+  const candidates = raw.slice(0, 10);
+  const checks = await Promise.all(candidates.map(c => hasSolanaPool(c.id).then(ok => ({ c, ok }))));
+  const coins = checks.filter(x => x.ok).map(x => x.c);
+
   cache.set(key, coins, config.cache.searchTtlMs);
   return coins;
 }

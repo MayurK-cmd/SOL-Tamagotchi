@@ -10,6 +10,9 @@ import CarePanel from '../components/CarePanel.jsx';
 import LoadingHabitat from '../components/LoadingHabitat.jsx';
 import TokenLogo from '../components/TokenLogo.jsx';
 import Attribution from '../components/Attribution.jsx';
+import DemoPanel from '../components/DemoPanel.jsx';
+import RiskBanner from '../components/RiskBanner.jsx';
+import { usePush } from '../hooks/usePush.js';
 
 const STAGES = ['egg', 'baby', 'teen', 'adult'];
 const MOOD_COPY = {
@@ -55,6 +58,13 @@ export default function PetPage() {
   const [editingName, setEditingName] = useState(false);
   const [draftName, setDraftName] = useState('');
   const [nameError, setNameError] = useState('');
+  const [demoEnabled, setDemoEnabled] = useState(false);
+
+  useEffect(() => {
+    api.get('/api/demo/status').then(d => setDemoEnabled(d.enabled)).catch(() => {});
+  }, []);
+
+  usePush(!!pet && pet.status === 'alive');
 
   async function saveName(e) {
     e.preventDefault();
@@ -141,8 +151,9 @@ export default function PetPage() {
           </div>
         </section>
 
-        {away && (
-          <section className="panel" aria-label="While you were gone">
+        <RiskBanner warnings={pet.atRiskWarnings} />
+
+        {away && (          <section className="panel" aria-label="While you were gone">
             <div className="panel__title"><h2>While you were gone</h2></div>
             <p className="panel__hint">
               Away {away.minutes >= 60 ? `${Math.floor(away.minutes / 60)} h ${away.minutes % 60} min` : `${away.minutes} min`}
@@ -195,6 +206,7 @@ export default function PetPage() {
           <span className={`dot${fresh.stale ? ' dot--stale' : ''}`} aria-hidden="true" />
           <span>{fresh.text}</span>
         </div>
+        {demoEnabled && <DemoPanel onDemoPet={p => { setPet(p); refresh(); }} />}
         <Attribution />
       </div>
     </div>

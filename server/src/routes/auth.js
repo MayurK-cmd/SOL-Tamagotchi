@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import cookieParser from 'cookie-parser';
-import { createNonce, verifyWallet } from '../services/authService.js';
+import { createNonce, verifyWallet, signMessageText } from '../services/authService.js';
 
 export const authRouter = Router();
 authRouter.use(cookieParser());
@@ -11,8 +11,9 @@ authRouter.get('/auth/nonce', async (req, res) => {
   if (!wallet || wallet.length < 32 || wallet.length > 44) {
     return res.status(400).json({ error: 'wallet query param required (base58 address)' });
   }
-  const nonce = await createNonce(wallet);
-  res.json({ nonce, message: `Sign in to Crypto Tamagotchi: ${nonce}` });
+  const { nonce, issuedAt } = await createNonce(wallet);
+  const message = signMessageText(nonce, issuedAt);
+  res.json({ nonce, issuedAt, message });
 });
 
 // Step 2: verify the signature, set the session cookie.

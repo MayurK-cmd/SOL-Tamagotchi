@@ -50,7 +50,9 @@ const petSchema = new mongoose.Schema({
     hatch: { type: Date, default: null }
   },
   restingUntil: { type: Date, default: null },
-  reviveFeeds: { type: Number, default: 0 } // feeds since death (3 = revive)
+  reviveFeeds: { type: Number, default: 0 }, // feeds since death (3 = revive)
+  isDemo: { type: Boolean, default: false },   // demo pets are excluded from real rankings
+  atRiskWarnings: { type: mongoose.Schema.Types.Mixed, default: [] } // [{ tokenId, symbol, reason, dropPct, firedAt }]
 });
 
 // Helper: slots as a flat object keyed by name.

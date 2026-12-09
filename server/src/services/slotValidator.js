@@ -1,6 +1,6 @@
 import { config } from '../config.js';
 import { cache } from './cache.js';
-import { cgFetch } from './coingecko.js';
+import { cgFetch, hasSolanaPool } from './coingecko.js';
 
 // Block or warn on tokens chosen for slots (GAME_LOGIC section 1).
 // Pure checks live in isStableHeuristic so tests can run without the API.
@@ -58,6 +58,11 @@ async function getCoinCategories(id) {
 
 // Full check: returns { ok, reason, warnings } for putting a token in a slot.
 export async function validateSlot(coinId, market) {
+  // 0. Must have a Solana DEX pool (pool data drives NEEDS and SPECIAL).
+  const poolOk = await hasSolanaPool(coinId).catch(() => false);
+  if (!poolOk) {
+    return { ok: false, reason: 'No Solana pool data for this token', warnings: [] };
+  }
   // 1. Heuristic first (works offline, no extra call).
   if (isStableHeuristic(market)) {
     return { ok: false, reason: 'Stablecoins don\'t move, pick a token with some life', warnings: [] };
