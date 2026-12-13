@@ -47,7 +47,7 @@ export default function SlotPicker({ pet, onSave }) {
 
   function pickToken(coin) {
     if (!picking) return;
-    setSlots({ ...slots, [picking]: { id: coin.id, symbol: coin.symbol, chain: 'solana', address: '', thumb: coin.thumb || coin.large || '' } });
+    setSlots({ ...slots, [picking]: { id: coin.id, symbol: coin.symbol, chain: '', address: '', thumb: coin.thumb || coin.large || '' } });
     setPicking(null);
     setResults([]);
     setSearched(false);

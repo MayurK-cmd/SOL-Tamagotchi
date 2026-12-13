@@ -39,26 +39,21 @@ describe('coingecko service', () => {
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
-  it('searchTokens sends the demo key header', async () => {
-    // Mock: search call + coin detail + pools (pool check per result).
+  it('searchTokens is unfiltered: every raw result passes through (no pool gate)', async () => {
+    const fixture = JSON.parse(loadFixture('search-bonk.json'));
     mockFetch(async (url, opts) => {
       const u = String(url);
       if (u.includes('/search')) {
         expect(opts.headers['x-cg-demo-api-key']).toBe('CG-DEMO-TEST-KEY');
-        return { ok: true, status: 200, json: async () => JSON.parse(loadFixture('search-bonk.json')) };
+        return { ok: true, status: 200, json: async () => fixture };
       }
-      if (u.includes('/coins/bonk') && !u.includes('pools') && !u.includes('market_chart')) {
-        // /coins/{id} for platforms.solana
-        return { ok: true, status: 200, json: async () => ({ platforms: { solana: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263' } }) };
-      }
-      if (u.includes('/pools')) {
-        return { ok: true, status: 200, json: async () => JSON.parse(loadFixture('onchain-pools.json')) };
-      }
-      return { ok: true, status: 200, json: async () => ({}) };
+      throw new Error(`unexpected fetch (search must not fan out to detail/pools calls): ${u}`);
     });
     const results = await cg.searchTokens('bonk');
-    expect(results.length).toBeGreaterThanOrEqual(0); // filtered by pool check
-    expect(true).toBe(true);
+    expect(results.length).toBe(fixture.coins.length);
+    expect(results.map((c) => c.id)).toEqual(fixture.coins.map((c) => c.id));
+    // Only the single /search call — no per-coin pool checks anymore.
+    expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
   it('getMarkets batches ids and returns market data', async () => {

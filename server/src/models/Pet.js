@@ -5,7 +5,7 @@ const slotSchema = new mongoose.Schema(
   {
     id: { type: String, required: true }, // CoinGecko coin id
     symbol: String,
-    chain: { type: String, default: 'solana' },
+    chain: { type: String, default: '' }, // CoinGecko coin's home chain if known; any chain allowed
     address: String, // on-chain contract, optional
     thumb: String
   },

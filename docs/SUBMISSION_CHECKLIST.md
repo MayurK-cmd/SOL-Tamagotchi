@@ -32,7 +32,7 @@ Project: CryptoTama (Consumer track) · Repo: github.com/MayurK-cmd/SOL-Tamagotc
 |---|---|
 | Wallet sign-in (nonce + signature, replay-proof) | ✅ tested (incl. canonical base58 casing regression) |
 | Hatch → random species → hatch task | ✅ |
-| Token slots CORE/NEEDS/SPECIAL, Solana-pool-only search, stablecoin block, <$1/low-vol warnings | ✅ live CoinGecko verified |
+| Token slots CORE/NEEDS/SPECIAL, open CoinGecko search (SOL/BTC/ETH + long-tail; pool filter removed), stablecoin block, <$1/low-vol warnings | ✅ live CoinGecko verified |
 | Care loop (needs decay, feed/play/clean/rest cooldowns, care-point aging, offline summary, revive ×3 feeds) | ✅ |
 | Live pipeline: 60s markets + 15s onchain fetchers, EMA smoothing, 5s WS tick | ✅ |
 | Health/mood/XP/death rules + at-risk warnings + Web Push | ✅ |

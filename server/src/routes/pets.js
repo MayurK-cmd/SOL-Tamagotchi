@@ -125,7 +125,7 @@ petsRouter.put('/pets/:id/tokens', requireAuth, async (req, res) => {
     next[slotName] = {
       id: t.id,
       symbol: t.symbol || '',
-      chain: t.chain || 'solana',
+      chain: t.chain || '', // multi-chain CoinGecko coin; '' = no single chain
       address: t.address || '',
       thumb: t.thumb || ''
     };

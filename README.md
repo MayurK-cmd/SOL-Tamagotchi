@@ -23,7 +23,7 @@ Built for the Superteam Earn **Long Tail** hackathon (CoinGecko API × Solana, C
    - **CORE** drives base HP, attack and mood
    - **NEEDS** drives how fast care needs drain and how much care tasks restore
    - **SPECIAL** powers the special battle move
-   Only tokens with a live Solana DEX pool are offered (stablecoins are rejected — they don't move).
+   Any CoinGecko coin can be food — SOL, BTC, ETH and long-tail tokens alike (stablecoins are the one rejection: they don't move). Tokens that have a Solana DEX pool additionally feed real onchain liquidity into the stats; others fall back to volume/market-cap.
 4. **The market runs your pet.** Every 60s the server pulls fresh batched market data (24h change, volume, market cap) and onchain pool liquidity, smoothing it with an exponential moving average. A 5s game tick pushes updated pet state to your browser over WebSocket; a minutely job records snapshots and applies the long-term rules:
    - **Mood** — basket momentum: up = happy, down = sad, low care/health = sick
    - **Health** — falls when volume/liquidity drains
@@ -49,12 +49,12 @@ The game clock runs 60× faster in demo mode. Demo actions are blocked server-si
 
 CoinGecko is the game engine — every pet stat traces back to its data. All calls go through one server module (`server/src/services/coingecko.js`) with caching, a rate limiter and 429 backoff; the API key never reaches the browser:
 
-- `/search` (+ pool filter) — token picker, restricted to tokens with a live Solana DEX pool
+- `/search` — token picker (unfiltered: majors and long-tail alike)
 - `/coins/markets` — batched price, 24h/7d change, volume, market cap for every slotted token
 - `/coins/{id}` — platform contract address + token categories (stablecoin detection)
 - `/onchain/networks/solana/tokens/{address}` and `.../pools` — real pool liquidity (`reserve_in_usd`) and trade counts
 
-"Data provided by [CoinGecko](https://www.coingecko.com)" is shown on every screen that displays market data, including the duel screens. Note the onchain endpoints need a CoinGecko API key — without one, pool data is skipped and token search returns far fewer results.
+"Data provided by [CoinGecko](https://www.coingecko.com)" is shown on every screen that displays market data, including the duel screens. Note the onchain endpoints need a CoinGecko API key — without one, pool liquidity/trade data is skipped and stats fall back to volume/market-cap (search and markets still work).
 
 ## How Solana is used
 

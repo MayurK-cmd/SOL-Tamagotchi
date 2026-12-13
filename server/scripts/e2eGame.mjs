@@ -88,7 +88,7 @@ ok(earlyFeed.status === 400, 'feed before hatch rejected', earlyFeed.json.error 
 const hatched = await req(`/api/pets/${petId}/task`, { method: 'POST', cookie, body: { task: 'hatch' } });
 ok(hatched.json.hatched === true && hatched.json.pet.stage === 'baby', 'hatch task -> baby stage');
 
-// 5. Token search (CoinGecko, Solana-pool filtered) + slot assignment
+// 5. Token search (CoinGecko, unfiltered — majors + long-tail) + slot assignment
 async function search(q) {
   const r = await req(`/api/tokens/search?q=${encodeURIComponent(q)}`, { cookie });
   return r.json.coins || [];
@@ -123,7 +123,23 @@ outer: for (let i = 0; i + 2 < candidates.length; i++) {
 ok(!!assigned, 'slots assigned (core/needs/special)', Object.values(assigned).map((s) => s.id).join(','));
 console.log('  warnings:', JSON.stringify(assignWarnings || {}));
 
-// 5b. Stablecoin must be rejected from CORE
+// 5b. Majors (SOL/BTC/ETH) must be assignable — no Solana-pool filter anymore
+const majorsPut = await req(`/api/pets/${petId}/tokens`, {
+  method: 'PUT',
+  cookie,
+  body: {
+    slots: {
+      core: { id: 'solana', symbol: 'SOL', chain: '', address: '', thumb: '' },
+      needs: { id: 'bitcoin', symbol: 'BTC', chain: '', address: '', thumb: '' },
+      special: { id: 'ethereum', symbol: 'ETH', chain: '', address: '', thumb: '' },
+    },
+  },
+});
+ok(majorsPut.status === 200, 'SOL/BTC/ETH assignable as food slots', majorsPut.json.error || '');
+const restorePut = await req(`/api/pets/${petId}/tokens`, { method: 'PUT', cookie, body: { slots: assigned } });
+ok(restorePut.status === 200, 'original slots restored', restorePut.json.error || '');
+
+// 5c. Stablecoin must be rejected from CORE
 const usdcSearch = await search('usd coin');
 const stable = usdcSearch[0] || { id: 'usd-coin', symbol: 'USDC' };
 const stablePut = await req(`/api/pets/${petId}/tokens`, {

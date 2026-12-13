@@ -38,7 +38,7 @@ export default function TokenPicker({ pet, onSave }) {
   function add(coin) {
     if (full) { setNotice({ kind: 'info', text: 'Your pet can only have 3 favorite foods.' }); return; }
     if (chosen.some(t => t.id === coin.id)) return;
-    setChosen([...chosen, { id: coin.id, symbol: coin.symbol, chain: 'solana', address: '', thumb: coin.thumb || coin.large || '' }]);
+    setChosen([...chosen, { id: coin.id, symbol: coin.symbol, chain: '', address: '', thumb: coin.thumb || coin.large || '' }]);
     setNotice(null);
   }
 
