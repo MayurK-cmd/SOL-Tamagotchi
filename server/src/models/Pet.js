@@ -13,7 +13,8 @@ const slotSchema = new mongoose.Schema(
 );
 
 const petSchema = new mongoose.Schema({
-  owner: { type: String, required: true, index: true, lowercase: true },
+  // Canonical base58 wallet, exact case (never lowercase — see authService).
+  owner: { type: String, required: true, index: true },
   name: { type: String, required: true, trim: true, maxlength: 20 },
   species: { type: String, required: true, enum: ['cat', 'dog', 'turtle', 'fox'] },
   // Named token slots (GAME_LOGIC section 1). Legacy `tokens` migrated on read.

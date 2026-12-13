@@ -53,9 +53,9 @@ duelsRouter.post('/duels', requireAuth, async (req, res) => {
   const matchIdBytes = Buffer.from(matchId, 'hex');
   const wagerLamports = Math.round(wagerSol * 1e9);
 
-  let txBase64, pda;
+  let txBase64, pda, blockhash, lastValidBlockHeight;
   try {
-    ({ tx: txBase64, pda } = await buildCreateMatchTx(req.wallet, wagerLamports, matchIdBytes));
+    ({ tx: txBase64, pda, blockhash, lastValidBlockHeight } = await buildCreateMatchTx(req.wallet, wagerLamports, matchIdBytes));
   } catch (err) {
     console.error('buildCreateMatchTx failed:', err.message);
     return res.status(500).json({ error: 'Failed to build escrow transaction' });
@@ -76,6 +76,8 @@ duelsRouter.post('/duels', requireAuth, async (req, res) => {
     wagerLamports,
     // Unsigned transaction for the wallet to sign+send.
     depositTx: txBase64,
+    blockhash,
+    lastValidBlockHeight,
     pet: petLiveView(pet)
   });
 });
@@ -102,9 +104,9 @@ duelsRouter.post('/duels/:id/join', requireAuth, async (req, res) => {
   if (error) return res.status(400).json({ error });
 
   const matchIdBytes = Buffer.from(battle.matchId, 'hex');
-  let txBase64;
+  let txBase64, blockhash, lastValidBlockHeight;
   try {
-    ({ tx: txBase64 } = await buildJoinMatchTx(battle.wallets.a, req.wallet, matchIdBytes));
+    ({ tx: txBase64, blockhash, lastValidBlockHeight } = await buildJoinMatchTx(battle.wallets.a, req.wallet, matchIdBytes));
   } catch (err) {
     console.error('buildJoinMatchTx failed:', err.message);
     return res.status(500).json({ error: 'Failed to build escrow transaction' });
@@ -119,6 +121,8 @@ duelsRouter.post('/duels/:id/join', requireAuth, async (req, res) => {
     escrowAddress: battle.escrowAddress,
     wagerLamports: battle.wagerLamports,
     depositTx: txBase64,
+    blockhash,
+    lastValidBlockHeight,
     pet: petLiveView(pet)
   });
 });

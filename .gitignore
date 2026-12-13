@@ -1,5 +1,10 @@
 node_modules/
 dist/
+# Anchor/Rust build artifacts (contain program keypair files — never commit)
+target/
+rustc-ice-*.txt
+/programs/duel-escrow/Cargo.lock
+server/scripts/debugKey.mjs
 .env
 .env.*
 !.env.example

@@ -3,6 +3,10 @@ import { useParams } from 'react-router-dom';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { useDuel } from '../hooks/useDuel.js';
 import { api } from '../lib/api.js';
+import HabitatScene from '../components/HabitatScene.jsx';
+import PetSprite from '../components/PetSprite.jsx';
+import StatBar from '../components/StatBar.jsx';
+import Attribution from '../components/Attribution.jsx';
 
 const MOVES = [
   { key: 'strike',  label: '⚔️ Strike',  desc: 'Direct attack' },
@@ -62,92 +66,99 @@ export default function DuelBattle() {
     setPicked(true);
   }
 
-  // Determine which side this player is.
-  const myWallet = publicKey?.toBase58().toLowerCase();
+  // Determine which side this player is. Server stores canonical base58
+  // (exact case — Solana addresses are case-sensitive), so compare exactly.
+  const myWallet = publicKey?.toBase58();
   const side = duelInfo?.wallets?.a === myWallet ? 'a'
              : duelInfo?.wallets?.b === myWallet ? 'b'
              : null;
-  const me = duelState?.players?.[side];
-  const opp = duelState?.players?.[side === 'a' ? 'b' : 'a'];
 
   const isActive = duelState?.status === 'active';
   const isFinished = !!result || (duelState?.status && duelState.status !== 'active');
 
   return (
-    <div style={{ maxWidth: 700, margin: '0 auto', padding: 20 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-        <h1 className="pixel-font" style={{ margin: 0 }}>⚔️ Duel</h1>
-        <span style={{ fontSize: '0.8rem', opacity: 0.6 }}>
-          {connected ? '🟢 live' : '🔴 reconnecting…'}
+    <div className="duel-page">
+      <div className="panel__title">
+        <h1 className="pixel-font duel-title">⚔️ Duel</h1>
+        <span className="freshness" role="status">
+          <span className={`dot${connected ? '' : ' dot--stale'}`} aria-hidden="true" />
+          {connected ? 'Live' : 'Reconnecting…'}
           {duelState && ` · Round ${duelState.round}/${duelState.maxRound}`}
         </span>
       </div>
 
-      {/* HP bars */}
+      {/* Fighters: each pet in its own habitat, LCD HP meter underneath */}
       {duelState && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
-          {(['a','b']).map(s => {
+        <div className="duel-layout">
+          {['a', 'b'].map(s => {
             const p = duelState.players[s];
             const pct = Math.max(0, Math.round((p.hp / p.maxHp) * 100));
             const isMine = s === side;
+            const variant = pct > 50 ? 'health' : pct > 20 ? 'warning' : 'danger';
             return (
-              <div key={s} className="panel" style={{ padding: 12 }}>
-                <div style={{ fontWeight: 600 }}>
-                  {p.name} {isMine ? '(you)' : '(opponent)'}
+              <section key={s} className={`panel duel-side${isMine ? ' duel-side--mine' : ''}`} aria-label={`${p.name} fighter`}>
+                <div className="panel__title">
+                  <strong>{p.name} {isMine ? '(you)' : '(opponent)'}</strong>
+                  <span className="lcd__badge">{p.stage}</span>
                 </div>
-                <div style={{ fontSize: '0.8rem', opacity: 0.6, marginBottom: 6 }}>
-                  {p.species} · {p.stage} · mood: {p.mood}
+                <p className="panel__hint">
+                  {p.species} · mood: {p.mood}
+                </p>
+                <div className={s === 'b' ? 'duel-flip' : undefined}>
+                  <HabitatScene species={p.species}>
+                    <PetSprite pet={p} />
+                  </HabitatScene>
                 </div>
-                <div style={{ background: 'var(--border)', borderRadius: 4, height: 12, overflow: 'hidden' }}>
-                  <div style={{
-                    width: `${pct}%`,
-                    height: '100%',
-                    background: pct > 50 ? 'var(--teal, #14b8a6)' : pct > 20 ? 'var(--warning, #f97316)' : '#ef4444',
-                    transition: 'width 0.3s'
-                  }} />
+                <div className="lcd duel-lcd">
+                  <StatBar
+                    label="HP"
+                    value={pct}
+                    variant={variant}
+                    valueText={`${Math.round(p.hp)} / ${Math.round(p.maxHp)}`}
+                  />
                 </div>
-                <div style={{ fontSize: '0.78rem', marginTop: 4 }}>
-                  {Math.round(p.hp)} / {p.maxHp} HP
-                </div>
-              </div>
+              </section>
             );
           })}
         </div>
       )}
 
+      {!duelState && (
+        <section className="panel">
+          <p className="panel__hint">Waiting for both deposits to confirm on devnet…</p>
+        </section>
+      )}
+
+      {duelState && <div className="duel-vs pixel-font" aria-hidden="true">VS</div>}
+
       {/* Timer */}
       {isActive && !isFinished && (
-        <div style={{ textAlign: 'center', marginBottom: 12 }}>
+        <p className="duel-timer" role="status">
           {picked
-            ? <span style={{ opacity: 0.7 }}>Move sent – waiting for opponent…</span>
-            : <span>Pick a move: <strong style={{ color: timeLeft <= 5 ? '#ef4444' : 'inherit' }}>{timeLeft}s</strong></span>
-          }
-        </div>
+            ? 'Move sent — waiting for your opponent…'
+            : <>Pick a move: <strong className={timeLeft <= 5 ? 'duel-timer--low' : undefined}>{timeLeft}s</strong></>}
+        </p>
       )}
 
       {/* Move buttons */}
       {isActive && !isFinished && side && (
-        <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginBottom: 20 }}>
+        <div className="duel-controls">
           {MOVES.map(mv => {
             const player = duelState?.players?.[side];
             const onCooldown = mv.key === 'mend'    ? (player?.mendCooldown    > 0)
                              : mv.key === 'special' ? (player?.specialCooldown > 0)
                              : false;
+            const cd = mv.key === 'mend' ? player?.mendCooldown : player?.specialCooldown;
             return (
               <button
                 key={mv.key}
-                className="btn btn--toy"
+                className="btn btn--toy duel-move"
                 onClick={() => myMove(mv.key)}
                 disabled={picked || onCooldown}
-                title={mv.desc + (onCooldown ? ` (cooldown: ${mv.key === 'mend' ? player?.mendCooldown : player?.specialCooldown} rounds)` : '')}
-                style={{ opacity: onCooldown ? 0.5 : 1 }}
+                title={mv.desc + (onCooldown ? ` (cooldown: ${cd} rounds)` : '')}
               >
                 {mv.label}
-                {onCooldown && (
-                  <span style={{ display: 'block', fontSize: '0.68rem', marginTop: 2 }}>
-                    {mv.key === 'mend' ? player?.mendCooldown : player?.specialCooldown}r cd
-                  </span>
-                )}
+                {onCooldown && <span className="duel-move__cd">{cd}r cd</span>}
               </button>
             );
           })}
@@ -156,38 +167,38 @@ export default function DuelBattle() {
 
       {/* Result */}
       {result && (
-        <div className="panel" style={{ textAlign: 'center', padding: 20, marginBottom: 20 }}>
+        <section className="panel duel-result" aria-live="polite">
           {result.reason === 'draw' ? (
-            <h2>🤝 Draw!</h2>
+            <h2 className="pixel-font">🤝 Draw!</h2>
           ) : result.winner === side ? (
-            <h2>🏆 You Win!</h2>
+            <h2 className="pixel-font">🏆 You Win!</h2>
           ) : (
-            <h2>💀 You Lost</h2>
+            <h2 className="pixel-font">💀 You Lost</h2>
           )}
-          <p>{result.reason === 'forfeit' ? 'Opponent forfeited.' : ''}</p>
+          <p className="panel__hint">
+            {result.reason === 'forfeit' ? 'Opponent forfeited. ' : ''}
+            Both pets fought with stats driven by their CoinGecko token baskets.
+          </p>
           {result.txSig && (
             <p>
               <a
+                className="btn btn--small"
                 href={`https://explorer.solana.com/tx/${result.txSig}?cluster=devnet`}
                 target="_blank"
                 rel="noreferrer"
-                style={{ color: 'var(--teal, #14b8a6)' }}
               >
                 View settle transaction on Solscan
               </a>
             </p>
           )}
-        </div>
+        </section>
       )}
 
       {/* Round log */}
-      <div>
-        <h3 style={{ marginBottom: 6, fontSize: '0.9rem' }}>Round log</h3>
-        <div
-          ref={logRef}
-          style={{ maxHeight: 200, overflowY: 'auto', fontSize: '0.8rem', opacity: 0.8, border: '1px solid var(--border)', borderRadius: 6, padding: 8 }}
-        >
-          {events.length === 0 && <p style={{ margin: 0 }}>Waiting for the first move…</p>}
+      <section className="panel" aria-label="Round log">
+        <div className="panel__title"><h2>Round log</h2></div>
+        <div ref={logRef} className="duel-log">
+          {events.length === 0 && <p>Waiting for the first move…</p>}
           {events.map((ev, i) => (
             <div key={i}>
               {ev.type === 'strike' && <span>⚔️ <strong>{ev.by}</strong> strikes for <strong>{ev.dmg}</strong> dmg{ev.crit ? ' (CRIT!)' : ''}</span>}
@@ -196,12 +207,13 @@ export default function DuelBattle() {
             </div>
           ))}
         </div>
-      </div>
+      </section>
 
-      <div style={{ marginTop: 16, fontSize: '0.75rem', opacity: 0.5, textAlign: 'center' }}>
+      <Attribution />
+      <p className="duel-meta">
         Match ID: {id}
         {duelInfo?.wagerSol && ` · Wager: ${duelInfo.wagerSol} SOL (devnet)`}
-      </div>
+      </p>
     </div>
   );
 }

@@ -20,8 +20,7 @@ console.log('wallet:', wallet);
 
 // 1. nonce
 const nRes = await fetch(`${BASE}/api/auth/nonce?wallet=${wallet}`);
-const { message } = await nRes.json();
-const nonce = message.split(': ')[1];
+const { message, nonce } = await nRes.json();
 console.log('nonce:', nonce);
 
 // 2. sign + verify
@@ -38,11 +37,11 @@ console.log('verify:', (await vRes.json()).ok, '| cookie set');
 const me = await (await fetch(`${BASE}/api/me`, { headers: { cookie } })).json();
 console.log('me:', JSON.stringify(me));
 
-// 4. hatch
+// 4. hatch (species is server-random: cat/dog/turtle/fox — send name only)
 const pet = await (await fetch(`${BASE}/api/pets`, {
   method: 'POST',
   headers: { 'content-type': 'application/json', cookie },
-  body: JSON.stringify({ name: 'Testy', species: 'blob' })
+  body: JSON.stringify({ name: 'Testy' })
 })).json();
 console.log('pet created:', pet.pet?.id, pet.error || '');
 

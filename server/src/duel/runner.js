@@ -101,8 +101,9 @@ export function playerReconnected(matchId, wallet) {
 // ─── Internals ────────────────────────────────────────────────────────────────
 
 function sideFor(session, wallet) {
-  if (session.wallets.a === wallet.toLowerCase()) return 'a';
-  if (session.wallets.b === wallet.toLowerCase()) return 'b';
+  // Wallets are canonical base58 (exact case) on both sides now.
+  if (session.wallets.a === wallet) return 'a';
+  if (session.wallets.b === wallet) return 'b';
   return null;
 }
 

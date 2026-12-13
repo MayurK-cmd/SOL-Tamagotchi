@@ -19,6 +19,9 @@ import { startGameLoop } from './jobs/gameLoop.js';
 import { startDepositPoller } from './jobs/depositPoller.js';
 import { attachWs } from './ws.js';
 import http from 'node:http';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 
 const app = express();
 
@@ -37,6 +40,22 @@ app.use('/api', demoRouter);
 app.use('/api', pushRouter);
 app.use('/api', duelsRouter);
 
+// Same-origin client serving for single-service deploys (Render/Railway/Fly):
+// with the client built (`cd client && npm run build`) and SERVE_CLIENT=true
+// (or NODE_ENV=production), Express serves client/dist and falls back to
+// index.html for SPA routes. /api and /ws stay on this origin, which the
+// duel/pet WebSocket clients assume (they connect to window.location.host).
+const clientDist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'client', 'dist');
+const serveClient = (process.env.SERVE_CLIENT === 'true' || process.env.NODE_ENV === 'production') && existsSync(path.join(clientDist, 'index.html'));
+if (serveClient) {
+  app.use(express.static(clientDist));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api/')) return next();
+    res.sendFile(path.join(clientDist, 'index.html'));
+  });
+  console.log(`Serving client from ${clientDist}`);
+}
+
 // 404 for unknown API paths.
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));
 
@@ -47,7 +66,11 @@ app.use((err, req, res, next) => {
 });
 
 async function start() {
-  if (config.mongoUri) {
+  // USE_IN_MEMORY_MONGO=true forces the throwaway in-memory DB (used by the
+  // e2e scripts). Needed because dotenv refills an empty MONGODB_URI from
+  // server/.env, so "no Atlas" cannot be expressed via an empty env var.
+  const useMemory = process.env.USE_IN_MEMORY_MONGO === 'true';
+  if (!useMemory && config.mongoUri) {
     await mongoose.connect(config.mongoUri);
     console.log('MongoDB connected');
   } else {

@@ -2,10 +2,21 @@ use anchor_lang::prelude::*;
 use anchor_lang::system_program;
 
 // DEVNET ONLY. Never deploy to mainnet.
-// The server authority keypair can call settle/cancel — not trustless.
+// Only the pinned SERVER_AUTHORITY keypair can call settle/cancel — still
+// trusted (it chooses the winner), so this is not trustless.
 // For a hackathon demo this is acceptable; production would need an oracle or multi-sig.
 
-declare_id!("CFoXhBohU6BzjDrfzmWfnZXuUzWAMNYqGpQxLjd5ittR");
+declare_id!("CM6nwimrXLZdARcuHhRxKTCLBRtx6p62ayWsBoFHrxzY");
+
+/// Pinned server authority. Only this keypair may call settle/cancel.
+/// Must match the public key of DUEL_AUTHORITY_KEYPAIR in server/.env:
+/// JCHv5QJqh6wt2c2fQ6Ufemj7VfNfxmjjkychVz1o9wVb (bytes below are that address).
+/// Rotating it requires a program upgrade (solana program deploy).
+/// Byte array because anchor-lang 0.29's prelude has no usable pubkey! macro.
+pub const SERVER_AUTHORITY: Pubkey = Pubkey::new_from_array([
+    255, 123, 49, 79, 41, 239, 108, 10, 0, 147, 215, 128, 247, 188, 214, 18, 226, 94, 102, 252,
+    169, 70, 50, 240, 73, 132, 198, 147, 121, 141, 174, 114,
+]);
 
 /// Deposit timeout: 10 minutes. After this, cancel is allowed even if only
 /// one player has deposited.
@@ -80,6 +91,11 @@ pub mod duel_escrow {
     /// Settle: server authority pays winner 85 %, treasury 15 %, closes PDA.
     /// Only callable by the server authority key (checked via constraint).
     pub fn settle(ctx: Context<Settle>, winner: Pubkey) -> Result<()> {
+        require_keys_eq!(
+            ctx.accounts.authority.key(),
+            SERVER_AUTHORITY,
+            DuelError::UnauthorizedAuthority
+        );
         let m = &ctx.accounts.match_pda;
         require!(m.creator_deposited && m.joiner_deposited, DuelError::NotFullyFunded);
         require!(
@@ -87,16 +103,26 @@ pub mod duel_escrow {
             DuelError::InvalidWinner
         );
 
-        let pool = m.wager_lamports * 2;
-        let fee = pool * FEE_BPS / BPS_DENOM;
-        let winner_payout = pool - fee;
+        let pool = m.wager_lamports
+            .checked_mul(2)
+            .ok_or(DuelError::ArithmeticOverflow)?;
+        let fee = pool
+            .checked_mul(FEE_BPS)
+            .ok_or(DuelError::ArithmeticOverflow)?
+            / BPS_DENOM;
+        let winner_payout = pool
+            .checked_sub(fee)
+            .ok_or(DuelError::ArithmeticOverflow)?;
         let is_creator_winner = winner == m.creator;
 
-        // Collect all lamport amounts before any moves.
+        // Collect lamport amounts before any moves. Fails if the PDA does
+        // not actually hold the full pool (e.g. lamports drained externally).
         let pda_info = ctx.accounts.match_pda.to_account_info();
-        let rent_remaining = pda_info.lamports()
-            .checked_sub(winner_payout).unwrap()
-            .checked_sub(fee).unwrap();
+        let _rent_remaining = pda_info
+            .lamports()
+            .checked_sub(winner_payout)
+            .and_then(|r| r.checked_sub(fee))
+            .ok_or(DuelError::NotFullyFunded)?;
 
         // Debit PDA for winner payout.
         **pda_info.lamports.borrow_mut() = pda_info.lamports()
@@ -126,6 +152,11 @@ pub mod duel_escrow {
 
     /// Cancel: refund both deposits.
     pub fn cancel(ctx: Context<Cancel>) -> Result<()> {
+        require_keys_eq!(
+            ctx.accounts.authority.key(),
+            SERVER_AUTHORITY,
+            DuelError::UnauthorizedAuthority
+        );
         let m = &ctx.accounts.match_pda;
         let now = Clock::get()?.unix_timestamp;
         let both_deposited = m.creator_deposited && m.joiner_deposited;
@@ -274,4 +305,8 @@ pub enum DuelError {
     InvalidWinner,
     #[msg("Cannot cancel a fully funded match (timeout not reached)")]
     CannotCancelFullyFunded,
+    #[msg("Signer is not the pinned server authority")]
+    UnauthorizedAuthority,
+    #[msg("Arithmetic overflow in payout calculation")]
+    ArithmeticOverflow,
 }

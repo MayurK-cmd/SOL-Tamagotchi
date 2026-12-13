@@ -6,10 +6,10 @@ resolution = true
 skip-lint = false
 
 [programs.localnet]
-duel_escrow = "CFoXhBohU6BzjDrfzmWfnZXuUzWAMNYqGpQxLjd5ittR"
+duel_escrow = "CM6nwimrXLZdARcuHhRxKTCLBRtx6p62ayWsBoFHrxzY"
 
 [programs.devnet]
-duel_escrow = "CFoXhBohU6BzjDrfzmWfnZXuUzWAMNYqGpQxLjd5ittR"
+duel_escrow = "CM6nwimrXLZdARcuHhRxKTCLBRtx6p62ayWsBoFHrxzY"
 
 [registry]
 url = "https://api.apr.dev"

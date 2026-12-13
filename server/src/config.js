@@ -64,20 +64,20 @@ export const config = {
   },
   duel: {
     // Anchor program (devnet).
-    programId: process.env.DUEL_PROGRAM_ID || 'CFoXhBohU6BzjDrfzmWfnZXuUzWAMNYqGpQxLjd5ittR',
+    programId: process.env.DUEL_PROGRAM_ID || 'CM6nwimrXLZdARcuHhRxKTCLBRtx6p62ayWsBoFHrxzY',
     rpcUrl: process.env.SOLANA_RPC_URL || 'https://api.devnet.solana.com',
     // Server authority for settle/cancel (base58 secret key in env, never logged).
     // treasuryWallet receives the 15% fee.
     treasuryWallet: process.env.DUEL_TREASURY_WALLET || '',
     // Bot fallback: if true and queue waits > queueTimeoutMs, matchmake vs LocalBot.
     botFallback: process.env.DUEL_BOT_FALLBACK === 'true',
-    // Timing (ms).
-    pickTimerMs:         20_000,
-    reconnectWindowMs:   60_000,
-    depositTimeoutMs:    10 * 60_000,
-    queueTimeoutMs:      2 * 60_000,
+    // Timing (ms). Env overrides exist so e2e can shorten windows; defaults unchanged.
+    pickTimerMs:         Number(process.env.DUEL_PICK_TIMER_MS) || 20_000,
+    reconnectWindowMs:   Number(process.env.DUEL_RECONNECT_WINDOW_MS) || 60_000,
+    depositTimeoutMs:    Number(process.env.DUEL_DEPOSIT_TIMEOUT_MS) || 10 * 60_000,
+    queueTimeoutMs:      Number(process.env.DUEL_QUEUE_TIMEOUT_MS) || 2 * 60_000,
     // Battle constants.
-    roundCap:        30,
+    roundCap:        Number(process.env.DUEL_ROUND_CAP) || 30,
     mendCooldown:     3,
     specialCooldown:  4,
     minDamage:        3,

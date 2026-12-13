@@ -14,7 +14,7 @@ import bs58 from 'bs58';
 
 const RPC = process.env.SOLANA_RPC_URL || 'https://api.devnet.solana.com';
 const PROGRAM_ID = new PublicKey(
-  process.env.DUEL_PROGRAM_ID || 'CFoXhBohU6BzjDrfzmWfnZXuUzWAMNYqGpQxLjd5ittR'
+  process.env.DUEL_PROGRAM_ID || 'CM6nwimrXLZdARcuHhRxKTCLBRtx6p62ayWsBoFHrxzY'
 );
 const conn = new Connection(RPC, 'confirmed');
 

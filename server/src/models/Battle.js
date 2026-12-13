@@ -4,10 +4,10 @@ const battleSchema = new mongoose.Schema({
   matchId: { type: String, required: true, unique: true }, // random hex id
   // On-chain match PDA address (base58).
   escrowAddress: { type: String, default: '' },
-  // Wallets of the two players (lowercase).
+  // Wallets of the two players (canonical base58, exact case — never lowercase).
   wallets: {
-    a: { type: String, required: true, lowercase: true }, // creator
-    b: { type: String, default: '', lowercase: true }     // joiner
+    a: { type: String, required: true }, // creator
+    b: { type: String, default: '' }     // joiner
   },
   // Pet IDs for each side.
   petIds: {

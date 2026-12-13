@@ -44,6 +44,22 @@ describe('wallet signature check', () => {
     expect(checkSignature(address, nonce, issuedAt, b64(sig))).toBe(false);
   });
 
+  it('canonical wallet is exact-case base58 (casing regression)', () => {
+    // Deterministic keypair whose address contains uppercase letters.
+    // Lowercasing it would decode to a different/invalid pubkey, so the
+    // server must store and use the address exactly as signed.
+    const keypair = nacl.sign.keyPair.fromSeed(new Uint8Array(32).fill(7));
+    const address = bs58Encode(keypair.publicKey);
+    expect(address).not.toBe(address.toLowerCase());
+    const nonce = 'abc123';
+    const issuedAt = new Date().toISOString();
+    const message = new TextEncoder().encode(signMessageText(nonce, issuedAt));
+    const sig = nacl.sign.detached(message, keypair.secretKey);
+    expect(checkSignature(address, nonce, issuedAt, b64(sig))).toBe(true);
+    // The lowercased form must not verify against this signature.
+    expect(checkSignature(address.toLowerCase(), nonce, issuedAt, b64(sig))).toBe(false);
+  });
+
   it('rejects a wrong message (replayed nonce)', () => {
     const keypair = nacl.sign.keyPair();
     const address = bs58Encode(keypair.publicKey);

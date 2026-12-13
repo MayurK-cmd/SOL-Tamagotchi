@@ -29,8 +29,8 @@ export default function App() {
     };
 
     // Switched to a different wallet: end the old session; SignIn then signs in the new one.
-    // The server stores wallets lowercased, so compare case-insensitively.
-    if (connected && publicKey && publicKey.toBase58().toLowerCase() !== String(me.wallet).toLowerCase()) { end(); return; }
+    // Server stores canonical base58 (exact case), so compare exactly.
+    if (connected && publicKey && publicKey.toBase58() !== String(me.wallet)) { end(); return; }
 
     if (!connected && !connecting) {
       // Explicit disconnect: leave right away. Otherwise (page load with a leftover

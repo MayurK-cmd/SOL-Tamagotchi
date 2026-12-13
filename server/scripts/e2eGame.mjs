@@ -1,113 +1,178 @@
-// E2E for the new game logic. Run while the server is up: node scripts/e2eGame.mjs
+// E2E (normal mode): auth -> hatch -> slots -> care -> live market -> WS push.
+// Run while the server is up:  node scripts/e2eGame.mjs   (from server/)
+// Base URL override: E2E_BASE_URL=http://localhost:3001
+// Exits non-zero on the first failed assertion.
+import { Keypair } from '@solana/web3.js';
 import nacl from 'tweetnacl';
+import { WebSocket } from 'ws';
 
-const BASE = 'http://localhost:3001';
+const BASE = process.env.E2E_BASE_URL || 'http://localhost:3001';
 
-function bs58Encode(bytes) {
-  const A = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
-  let num = 0n;
-  for (const b of bytes) num = num * 256n + BigInt(b);
-  let out = '';
-  while (num > 0) { out = A[Number(num % 58n)] + out; num /= 58n; }
-  for (const b of bytes) { if (b === 0) out = '1' + out; else break; }
-  return out;
+let passed = 0;
+function ok(cond, label, extra = '') {
+  if (!cond) {
+    console.error(`❌ FAIL: ${label} ${extra}`);
+    process.exit(1);
+  }
+  passed += 1;
+  console.log(`  ✅ ${label}${extra ? ' — ' + extra : ''}`);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function req(path, { method = 'GET', cookie, body } = {}) {
+  const res = await fetch(BASE + path, {
+    method,
+    headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const json = await res.json().catch(() => ({}));
+  return { status: res.status, json, headers: res.headers };
 }
 
-const kp = nacl.sign.keyPair();
-const wallet = bs58Encode(kp.publicKey);
+async function signIn(kp) {
+  const wallet = kp.publicKey.toBase58();
+  const n = await req(`/api/auth/nonce?wallet=${wallet}`);
+  ok(n.status === 200 && n.json.nonce && n.json.message, 'nonce issued', wallet);
+  const sig = nacl.sign.detached(new TextEncoder().encode(n.json.message), kp.secretKey);
+  const v = await req('/api/auth/verify', {
+    method: 'POST',
+    body: { wallet, nonce: n.json.nonce, signature: Buffer.from(sig).toString('base64') },
+  });
+  return { wallet, verify: v, cookie: v.headers.get('set-cookie')?.split(';')[0] };
+}
 
-const nRes = await fetch(`${BASE}/api/auth/nonce?wallet=${wallet}`);
-const { message } = await nRes.json();
-const nonce = message.split(': ')[1];
-const sig = nacl.sign.detached(new TextEncoder().encode(message), kp.secretKey);
-const vRes = await fetch(`${BASE}/api/auth/verify`, {
+console.log('\n=== Normal-mode E2E ===\n');
+
+// 1. Health
+const health = await req('/api/health');
+ok(health.status === 200 && health.json.ok === true, 'health ok', `db=${health.json.db}`);
+
+// 2. Auth with a fresh mixed-case wallet — canonical casing regression check
+const kp = Keypair.generate();
+const { wallet, verify, cookie } = await signIn(kp);
+ok(verify.status === 200 && verify.json.ok === true, 'wallet sign-in verifies');
+ok(verify.json.wallet === wallet, 'server stores canonical (exact-case) wallet', verify.json.wallet);
+ok(!!cookie, 'session cookie issued');
+
+// 2b. Nonce replay must be rejected
+const n2 = await req(`/api/auth/nonce?wallet=${wallet}`);
+const sig2 = nacl.sign.detached(new TextEncoder().encode(n2.json.message), kp.secretKey);
+const v2 = await req('/api/auth/verify', {
   method: 'POST',
-  headers: { 'content-type': 'application/json' },
-  body: JSON.stringify({ wallet, nonce, signature: Buffer.from(sig).toString('base64') })
+  body: { wallet, nonce: n2.json.nonce, signature: Buffer.from(sig2).toString('base64') },
 });
-const cookie = vRes.headers.get('set-cookie').split(';')[0];
-console.log('1. signed in:', (await vRes.json()).ok);
-
-// hatch (creates an egg)
-const h = await (await fetch(`${BASE}/api/pets`, {
+const replay = await req('/api/auth/verify', {
   method: 'POST',
-  headers: { 'content-type': 'application/json', cookie },
-  body: JSON.stringify({ name: 'Zappy', species: 'ghost' })
-})).json();
-const petId = h.pet?.id;
-console.log('2. pet created (egg):', petId, '| stage:', h.pet?.stage);
+  body: { wallet, nonce: n2.json.nonce, signature: Buffer.from(sig2).toString('base64') },
+});
+ok(v2.status === 200, 'second sign-in works');
+ok(replay.status === 401, 'replayed nonce rejected', `status=${replay.status}`);
 
-// open the egg
-const hatch = await (await fetch(`${BASE}/api/pets/${petId}/task`, {
-  method: 'POST',
-  headers: { 'content-type': 'application/json', cookie },
-  body: JSON.stringify({ task: 'hatch' })
-})).json();
-console.log('3. hatched:', hatch.hatched, '| stage:', hatch.pet?.stage, '| careLevel:', hatch.pet?.careLevel);
+const me = await req('/api/me', { cookie });
+ok(me.json?.wallet === wallet, '/api/me returns canonical wallet');
 
-// pick slots via search (valid ids)
-const s1 = await (await fetch(`${BASE}/api/tokens/search?q=bonk`, { headers: { cookie } })).json();
-const s2 = await (await fetch(`${BASE}/api/tokens/search?q=raydium`, { headers: { cookie } })).json();
-const s3 = await (await fetch(`${BASE}/api/tokens/search?q=jupiter`, { headers: { cookie } })).json();
-const slots = {
-  core: { id: s1.coins[0].id, symbol: s1.coins[0].symbol, chain: 'solana', address: '', thumb: s1.coins[0].thumb || '' },
-  needs: { id: s2.coins[0].id, symbol: s2.coins[0].symbol, chain: 'solana', address: '', thumb: s2.coins[0].thumb || '' },
-  special: { id: s3.coins[0].id, symbol: s3.coins[0].symbol, chain: 'solana', address: '', thumb: s3.coins[0].thumb || '' }
-};
-const put = await (await fetch(`${BASE}/api/pets/${petId}/tokens`, {
-  method: 'PUT',
-  headers: { 'content-type': 'application/json', cookie },
-  body: JSON.stringify({ slots })
-})).json();
-console.log('4. slots saved:', put.error || Object.keys(slots).map(k => `${k}=${slots[k].id}`).join(', '), '| warnings:', JSON.stringify(put.warnings || {}));
+// 3. Hatch (egg). Species is server-random now — send name only.
+const hatchRes = await req('/api/pets', { method: 'POST', cookie, body: { name: 'E2ENormal' } });
+ok(hatchRes.status === 201, 'pet created', hatchRes.json.error || '');
+const pet = hatchRes.json.pet;
+ok(pet.stage === 'egg', 'new pet is an egg');
+ok(['cat', 'dog', 'turtle', 'fox'].includes(pet.species), 'species rolled from the set', pet.species);
+const petId = pet.id;
 
-// try to put a stablecoin in a slot (should be rejected)
-const usdc = await (await fetch(`${BASE}/api/tokens/search?q=usd coin`, { headers: { cookie } })).json();
-const stablePut = await (await fetch(`${BASE}/api/pets/${petId}/tokens`, {
-  method: 'PUT',
-  headers: { 'content-type': 'application/json', cookie },
-  body: JSON.stringify({ slots: { ...slots, core: { id: usdc.coins[0].id, symbol: usdc.coins[0].symbol, chain: 'solana', address: '', thumb: '' } } })
-})).json();
-console.log('5. stablecoin in CORE:', stablePut.error ? `REJECTED (${stablePut.error})` : 'ALLOWED (BAD)');
+const dup = await req('/api/pets', { method: 'POST', cookie, body: { name: 'Second' } });
+ok(dup.status === 409, 'second living pet rejected (409)', dup.json.error || '');
 
-// do a care task
-const feed = await (await fetch(`${BASE}/api/pets/${petId}/task`, {
-  method: 'POST',
-  headers: { 'content-type': 'application/json', cookie },
-  body: JSON.stringify({ task: 'feed' })
-})).json();
-console.log('6. feed:', feed.error || `hunger -> ${feed.pet?.needs?.hunger}, care +${feed.careGained}, stage ${feed.pet?.stage}`);
+// 4. Care before hatch rejected; hatch task opens the egg
+const earlyFeed = await req(`/api/pets/${petId}/task`, { method: 'POST', cookie, body: { task: 'feed' } });
+ok(earlyFeed.status === 400, 'feed before hatch rejected', earlyFeed.json.error || '');
+const hatched = await req(`/api/pets/${petId}/task`, { method: 'POST', cookie, body: { task: 'hatch' } });
+ok(hatched.json.hatched === true && hatched.json.pet.stage === 'baby', 'hatch task -> baby stage');
 
-// wait for market data + game ticks, then read the pet
-console.log('7. waiting 75s for market fetch + ticks...');
-await new Promise(r => setTimeout(r, 75000));
-const live = await (await fetch(`${BASE}/api/pets/${petId}`, { headers: { cookie } })).json();
-const p = live.pet;
-console.log('8. live view:');
-console.log('   mood:', p.mood, '| careLevel:', p.careLevel, '| health:', p.health);
-console.log('   stats:', JSON.stringify(p.stats));
-for (const k of ['core', 'needs', 'special']) {
-  const s = p.slots[k];
-  console.log(`   ${k}: ${s ? `${s.id} price=${s.price} chg24h=${s.change24h} momentum=${s.stats?.momentum?.toFixed(1)} vitality=${s.stats?.vitality?.toFixed(1)} activity=${s.stats?.activity?.toFixed(1)}` : 'empty'}`);
+// 5. Token search (CoinGecko, Solana-pool filtered) + slot assignment
+async function search(q) {
+  const r = await req(`/api/tokens/search?q=${encodeURIComponent(q)}`, { cookie });
+  return r.json.coins || [];
 }
-console.log('   needs:', JSON.stringify(p.needs));
+// First result per query (majors) first, then remaining hits as fallbacks —
+// obscure same-query neighbours can be down >80%/24h and rug-kill the pet.
+const firsts = [];
+const seen = new Map();
+for (const q of ['bonk', 'raydium', 'jupiter', 'jito', 'wormhole', 'pyth network']) {
+  const coins = await search(q);
+  if (coins[0] && !seen.has(coins[0].id)) firsts.push(coins[0]);
+  for (const c of coins) if (!seen.has(c.id)) seen.set(c.id, c);
+}
+const candidates = [...firsts, ...[...seen.values()].filter((c) => !firsts.includes(c))].slice(0, 12);
+ok(candidates.length >= 3, 'token search returned Solana-pool candidates', candidates.slice(0, 3).map((c) => c.id).join(','));
 
-// WebSocket push: expect a state frame within ~6s
-console.log('9. testing ws push...');
-const { WebSocket } = await import('ws');
-const ws = new WebSocket(`ws://localhost:3001/ws`, { headers: { cookie } });
-let gotState = false;
-await new Promise((resolve) => {
+function slotCoin(c) {
+  return { id: c.id, symbol: c.symbol, chain: 'solana', address: c.address || '', thumb: c.thumb || '' };
+}
+let assigned = null;
+let assignWarnings = null;
+outer: for (let i = 0; i + 2 < candidates.length; i++) {
+  const slots = { core: slotCoin(candidates[i]), needs: slotCoin(candidates[i + 1]), special: slotCoin(candidates[i + 2]) };
+  const put = await req(`/api/pets/${petId}/tokens`, { method: 'PUT', cookie, body: { slots } });
+  if (put.status === 200) {
+    assigned = slots;
+    assignWarnings = put.json.warnings;
+    break outer;
+  }
+  console.log(`  … candidate triple starting ${candidates[i].id} rejected: ${put.json.error}`);
+}
+ok(!!assigned, 'slots assigned (core/needs/special)', Object.values(assigned).map((s) => s.id).join(','));
+console.log('  warnings:', JSON.stringify(assignWarnings || {}));
+
+// 5b. Stablecoin must be rejected from CORE
+const usdcSearch = await search('usd coin');
+const stable = usdcSearch[0] || { id: 'usd-coin', symbol: 'USDC' };
+const stablePut = await req(`/api/pets/${petId}/tokens`, {
+  method: 'PUT',
+  cookie,
+  body: { slots: { ...assigned, core: slotCoin(stable) } },
+});
+ok(stablePut.status === 400, 'stablecoin in CORE rejected', stablePut.json.error || stable.id);
+
+// 6. Care task + cooldown
+const before = await req(`/api/pets/${petId}`, { cookie });
+const hungerBefore = before.json.pet.needs.hunger;
+const fed = await req(`/api/pets/${petId}/task`, { method: 'POST', cookie, body: { task: 'feed' } });
+ok(fed.status === 200 && fed.json.pet.needs.hunger > hungerBefore, 'feed restores hunger', `${hungerBefore} -> ${fed.json.pet.needs.hunger}`);
+const fedAgain = await req(`/api/pets/${petId}/task`, { method: 'POST', cookie, body: { task: 'feed' } });
+ok(fedAgain.status === 400, 'feed cooldown enforced', fedAgain.json.error || '');
+
+// 7. Wait for the 60s market fetcher to populate live slot prices
+console.log('  waiting for market fetch (polls GET pet, up to 180s)…');
+let live = null;
+for (let i = 0; i < 36; i++) {
+  await sleep(5000);
+  const r = await req(`/api/pets/${petId}`, { cookie });
+  live = r.json.pet;
+  if (live?.slots?.core?.price != null) break;
+}
+ok(live?.slots?.core?.price != null, 'live market data flowing into slots', `core price=${live?.slots?.core?.price} mood=${live?.mood}`);
+ok(live.stats && typeof live.stats.maxHp === 'number', 'pet stats computed', JSON.stringify(live.stats));
+
+// 8. Rename
+const renamed = await req(`/api/pets/${petId}/name`, { method: 'PUT', cookie, body: { name: 'RenamedE2E' } });
+ok(renamed.json.pet?.name === 'RenamedE2E', 'rename works');
+
+// 9. WS live push
+console.log('  subscribing over WS, expecting a state frame within one tick…');
+const ws = new WebSocket(`ws://${new URL(BASE).host}/ws`, { headers: { cookie } });
+const gotState = await new Promise((resolve) => {
+  const timer = setTimeout(() => resolve(null), 15000);
   ws.on('open', () => ws.send(JSON.stringify({ type: 'sub', petId })));
   ws.on('message', (raw) => {
     const msg = JSON.parse(raw);
     if (msg.type === 'state') {
-      gotState = true;
-      console.log('10. ws state frame received: mood', msg.pet.mood, 'care', msg.pet.careLevel);
-      ws.close();
-      resolve();
+      clearTimeout(timer);
+      resolve(msg.pet);
     }
   });
-  setTimeout(() => { if (!gotState) { console.log('10. NO ws state frame (BAD)'); ws.close(); resolve(); } }, 8000);
+  ws.on('error', () => { clearTimeout(timer); resolve(null); });
 });
-console.log('done');
+try { ws.close(); } catch {}
+ok(!!gotState, 'WS state frame received', gotState ? `mood=${gotState.mood} careLevel=${gotState.careLevel}` : 'none');
+
+console.log(`\n=== Normal-mode E2E PASSED (${passed} assertions) ===\n`);

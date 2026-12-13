@@ -5,7 +5,12 @@ import { config } from '../config.js';
 import { petLiveView } from '../services/petLive.js';
 import { randomSpecies } from '../services/species.js';
 import { updateToken, getToken } from '../services/liveStore.js';
-import demoTokens from '../fixtures/demoTokens.json' assert { type: 'json' };
+// JSON import assertions (`assert { type: 'json' }`) were removed in modern
+// Node; read the fixture with fs so this boots on Node 20/22/24 alike.
+import { readFileSync } from 'node:fs';
+const demoTokens = JSON.parse(
+  readFileSync(new URL('../fixtures/demoTokens.json', import.meta.url), 'utf8')
+);
 
 export const demoRouter = Router();
 

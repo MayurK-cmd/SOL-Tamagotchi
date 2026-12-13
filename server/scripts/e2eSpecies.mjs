@@ -17,8 +17,7 @@ function bs58Encode(bytes) {
 async function newSession() {
   const kp = nacl.sign.keyPair();
   const wallet = bs58Encode(kp.publicKey);
-  const { message } = await (await fetch(`${BASE}/api/auth/nonce?wallet=${wallet}`)).json();
-  const nonce = message.split(': ')[1];
+  const { message, nonce } = await (await fetch(`${BASE}/api/auth/nonce?wallet=${wallet}`)).json();
   const sig = nacl.sign.detached(new TextEncoder().encode(message), kp.secretKey);
   const v = await fetch(`${BASE}/api/auth/verify`, {
     method: 'POST',

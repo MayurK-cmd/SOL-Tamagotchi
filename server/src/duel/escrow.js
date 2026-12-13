@@ -31,6 +31,23 @@ function getConnection() {
   return new Connection(config.duel.rpcUrl || 'https://api.devnet.solana.com', 'confirmed');
 }
 
+function getTreasury() {
+  if (!config.duel.treasuryWallet) throw new Error('DUEL_TREASURY_WALLET not set');
+  return new PublicKey(config.duel.treasuryWallet);
+}
+
+// Send a signed tx and wait for confirmation before reporting success.
+// Callers (ws settle path / deposit poller) must not mark a battle settled
+// on-chain until the tx is actually confirmed.
+async function sendAndConfirm(conn, tx, blockhash, lastValidBlockHeight) {
+  const sig = await conn.sendRawTransaction(tx.serialize(), { skipPreflight: false });
+  await conn.confirmTransaction(
+    { signature: sig, blockhash, lastValidBlockHeight },
+    'confirmed'
+  );
+  return sig;
+}
+
 /** Derive the match PDA address from creator pubkey + match id bytes. */
 export async function deriveMatchPda(creatorPubkey, matchIdBytes) {
   const [pda] = await PublicKey.findProgramAddressSync(
@@ -67,13 +84,15 @@ export async function buildCreateMatchTx(creatorWallet, wagerLamports, matchIdBy
     data
   };
 
-  const { blockhash } = await conn.getLatestBlockhash();
+  const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash();
   const tx = new Transaction({ recentBlockhash: blockhash, feePayer: creator });
   tx.add(ix);
 
   return {
     tx: tx.serialize({ requireAllSignatures: false }).toString('base64'),
-    pda: pda.toBase58()
+    pda: pda.toBase58(),
+    blockhash,
+    lastValidBlockHeight
   };
 }
 
@@ -99,11 +118,15 @@ export async function buildJoinMatchTx(creatorWallet, joinerWallet, matchIdBytes
     data
   };
 
-  const { blockhash } = await conn.getLatestBlockhash();
+  const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash();
   const tx = new Transaction({ recentBlockhash: blockhash, feePayer: joiner });
   tx.add(ix);
 
-  return { tx: tx.serialize({ requireAllSignatures: false }).toString('base64') };
+  return {
+    tx: tx.serialize({ requireAllSignatures: false }).toString('base64'),
+    blockhash,
+    lastValidBlockHeight
+  };
 }
 
 /**
@@ -117,7 +140,7 @@ export async function sendSettle(creatorWallet, joinerWallet, matchIdBytes, winn
   const creator  = new PublicKey(creatorWallet);
   const joiner   = new PublicKey(joinerWallet);
   const winner   = new PublicKey(winnerWallet);
-  const treasury = new PublicKey(config.duel.treasuryWallet);
+  const treasury = getTreasury();
   const pda = await deriveMatchPda(creator, matchIdBytes);
 
   const disc = anchorDiscriminator('settle');
@@ -139,12 +162,12 @@ export async function sendSettle(creatorWallet, joinerWallet, matchIdBytes, winn
     data
   };
 
-  const { blockhash } = await conn.getLatestBlockhash();
+  const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash();
   const tx = new Transaction({ recentBlockhash: blockhash, feePayer: authority.publicKey });
   tx.add(ix);
   tx.sign(authority);
 
-  return conn.sendRawTransaction(tx.serialize(), { skipPreflight: false });
+  return sendAndConfirm(conn, tx, blockhash, lastValidBlockHeight);
 }
 
 /**
@@ -172,12 +195,12 @@ export async function sendCancel(creatorWallet, joinerWallet, matchIdBytes) {
     data
   };
 
-  const { blockhash } = await conn.getLatestBlockhash();
+  const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash();
   const tx = new Transaction({ recentBlockhash: blockhash, feePayer: authority.publicKey });
   tx.add(ix);
   tx.sign(authority);
 
-  return conn.sendRawTransaction(tx.serialize(), { skipPreflight: false });
+  return sendAndConfirm(conn, tx, blockhash, lastValidBlockHeight);
 }
 
 /**
