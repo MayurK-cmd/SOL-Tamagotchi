@@ -761,7 +761,7 @@ Not present / not confirmed by the inspected frontend archive:
 - Actual pixel-art sprite or habitat asset files.
 - A satiety field or satiety behavior in the frontend contract.
 - An age field in the frontend contract.
-- Implemented scene selection, pet collection, battle arena, leaderboard, or share cards.
+- Implemented scene selection, pet collection, leaderboard, or share cards. (The battle arena has since been implemented reusing this design system — habitats, sprites, LCD meters — in `src/pages/DuelLobby.jsx` / `DuelBattle.jsx`.)
 - A confirmed backend market refresh interval from frontend source alone.
 
 The design intentionally distinguishes these confirmed capabilities from visual concepts and future product ideas. Update this document when the backend contract or shipped feature set changes.
