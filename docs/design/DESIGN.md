@@ -1,8 +1,8 @@
-# CryptoTama — Product & Interface Design Specification
+# Token Tots — Product & Interface Design Specification
 
-> **Purpose:** This document is the visual, interaction, and implementation source of truth for the CryptoTama frontend. It translates the supplied visual references and the current React application into a coherent design system that an engineer or coding agent can implement without inventing a different product.
+> **Purpose:** This document is the visual, interaction, and implementation source of truth for the Token Tots frontend. It translates the supplied visual references and the current React application into a coherent design system that an engineer or coding agent can implement without inventing a different product.
 >
-> **Product premise:** CryptoTama is a cozy pixel-art virtual-pet game whose creatures are affected by real cryptocurrency market data. The player cares for a pet; the market is the invisible game engine behind its condition. The experience must feel like a small living world first and a crypto utility second.
+> **Product premise:** Token Tots is a cozy pixel-art virtual-pet game whose creatures are affected by real cryptocurrency market data. The player cares for a pet; the market is the invisible game engine behind its condition. The experience must feel like a small living world first and a crypto utility second.
 
 ---
 
@@ -10,7 +10,7 @@
 
 ### 1.1 The intended feeling
 
-CryptoTama should feel like opening a beloved handheld virtual-pet toy and discovering that its little world has continued living while you were away.
+Token Tots should feel like opening a beloved handheld virtual-pet toy and discovering that its little world has continued living while you were away.
 
 The two supplied references establish two complementary layers:
 
@@ -30,7 +30,7 @@ These are not two competing styles. The habitat is the world the pet lives in; t
 - **Market data is a game mechanic.** Present token performance as food quality, energy, weather, or world conditions. Avoid trading language such as buy/sell/portfolio unless a future feature truly requires it.
 - **Honest feedback.** Distinguish live, stale, loading, unavailable, and illustrative data. Never imply a value is live when it is not.
 
-### 1.3 What CryptoTama is not
+### 1.3 What Token Tots is not
 
 Do not style the product as:
 
@@ -137,7 +137,7 @@ Do not set all interface text in a pixel font. Long text in pixel fonts is hard 
 
 The main pet experience should use a **habitat-first composition**:
 
-1. A slim global header for the CryptoTama identity and wallet connection.
+1. A slim global header for the Token Tots identity and wallet connection.
 2. A large habitat scene containing the pet as the focal point.
 3. A compact status / LCD panel overlapping or immediately below the habitat.
 4. A control / action area for feeding, pet collection, and scenes.
@@ -181,12 +181,12 @@ Do not rely on breakpoint-only fixes for layout problems. Components should natu
 
 ### 4.1 Header / navigation
 
-Current implementation: `src/components/Nav.jsx` renders a white horizontal bar with a CryptoTama wordmark and Solana `WalletMultiButton`.
+Current implementation: `src/components/Nav.jsx` renders a white horizontal bar with a Token Tots wordmark and Solana `WalletMultiButton`.
 
 Target design:
 
 - Use a compact header that feels like the top label strip of a handheld game, not a conventional SaaS navbar.
-- Brand at left: small mascot/egg/coin mark + `CryptoTama` wordmark.
+- Brand at left: small mascot/egg/coin mark + `Token Tots` wordmark.
 - Wallet connection at right: compact button with wallet icon and shortened public key when connected.
 - Keep the header background consistent with the outer device / page surface. A thin border or subtle inset line is acceptable.
 - The wallet button must retain the existing Solana wallet-adapter behavior. Restyle the existing component rather than replacing its connection logic.

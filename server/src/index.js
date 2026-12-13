@@ -77,7 +77,7 @@ async function start() {
     // Dev fallback: in-memory MongoDB (no Atlas URI yet). Data is lost on restart.
     const { default: { MongoMemoryServer } } = await import('mongodb-memory-server');
     const mem = await MongoMemoryServer.create();
-    await mongoose.connect(mem.getUri('cryptotama'));
+    await mongoose.connect(mem.getUri('tokentots'));
     console.log('MongoDB (in-memory dev) connected');
   }
   const server = http.createServer(app);

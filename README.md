@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="CryptoTama: a little world that lives with the market" width="100%" />
+  <img src="docs/banner.svg" alt="Token Tots: a little world that lives with the market" width="100%" />
 </p>
 
-# 🐣 CryptoTama
+# 🐣 Token Tots
 
-A Tamagotchi that lives on Solana and eats real crypto tokens. Feed it up to 3 tokens from CoinGecko — their price, volume and liquidity decide if your pet is happy, sick, grows, dies… and how hard it fights in duels against other players' pets.
+Pocket pets that live on Solana and eat real crypto tokens. Feed yours up to 3 tokens from CoinGecko — their price, volume and liquidity decide if your pet is happy, sick, grows, dies… and how hard it fights in duels against other players' pets.
 
 Built for the Superteam Earn **Long Tail** hackathon (CoinGecko API × Solana, Consumer track).
 

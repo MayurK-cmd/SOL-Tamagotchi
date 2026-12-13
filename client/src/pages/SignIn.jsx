@@ -88,11 +88,11 @@ export default function SignIn({ reload }) {
   return (
     <div className="landing">
       {/* ── Hero ─────────────────────────────────────────────────────────── */}
-      <section className="landing-hero" aria-label="CryptoTama">
+      <section className="landing-hero" aria-label="Token Tots">
         {heroArtOk ? (
           <img
             className="landing-hero-art"
-            src="/landing/hero-art.png"
+            src="/landing/hero-art.webp"
             alt="Pixel-art meadow with a cat, a dog, a turtle and a fox"
             onError={() => setHeroArtOk(false)}
           />
@@ -103,7 +103,7 @@ export default function SignIn({ reload }) {
         )}
 
         <div className="welcome__card landing-hero-card">
-          <p className="pixel-font landing-kicker">CRYPTO TAMAGOTCHI × SOLANA × COINGECKO</p>
+          <p className="pixel-font landing-kicker">TOKEN TOTS × SOLANA × COINGECKO</p>
           <h1>A little world that lives with the market.</h1>
           <p>Hatch a pixel pet, feed it a basket of crypto tokens, and watch how it feels as the market moves — then wager devnet SOL on it in a duel against another player.</p>
 
@@ -189,7 +189,7 @@ export default function SignIn({ reload }) {
             {arenaArtOk ? (
               <img
                 className="landing-arena-art"
-                src="/landing/duel-arena.png"
+                src="/landing/duel-arena.webp"
                 alt="Two pixel pets facing off in an arena"
                 onError={() => setArenaArtOk(false)}
               />

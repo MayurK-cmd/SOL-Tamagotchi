@@ -14,7 +14,7 @@ import { Battle } from '../models/Battle.js';
 
 const base64ToBytes = (s) => Uint8Array.from(Buffer.from(s, 'base64'));
 
-const DOMAIN = process.env.AUTH_DOMAIN || 'cryptotamagotchi.app';
+const DOMAIN = process.env.AUTH_DOMAIN || 'tokentots.app';
 
 export async function createNonce(wallet) {
   const nonce = crypto.randomBytes(16).toString('hex');
@@ -30,7 +30,7 @@ export async function createNonce(wallet) {
 }
 
 export const signMessageText = (nonce, issuedAt) =>
-  `Sign in to Crypto Tamagotchi\nDomain: ${DOMAIN}\nNonce: ${nonce}\nIssued At: ${issuedAt}`;
+  `Sign in to Token Tots\nDomain: ${DOMAIN}\nNonce: ${nonce}\nIssued At: ${issuedAt}`;
 
 export async function verifyWallet({ wallet, nonce, signature }) {
   // Atomic mark-as-used: only succeeds once per nonce.

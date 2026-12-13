@@ -5,7 +5,7 @@ import { api } from '../lib/api.js';
 // first click/key press, and the on/off choice is remembered.
 // Track: "Flowerbed Fields [Loop]" by Zane Little, CC0 (see README credits).
 const SRC = `${import.meta.env.BASE_URL}audio/flowerbed-fields.ogg`;
-const KEY = 'cryptotama:music';
+const KEY = 'tokentots:music';
 const VOLUME = 0.3;
 
 function readPref() {

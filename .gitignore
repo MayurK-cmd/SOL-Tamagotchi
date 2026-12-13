@@ -5,6 +5,9 @@ target/
 rustc-ice-*.txt
 /programs/duel-escrow/Cargo.lock
 server/scripts/debugKey.mjs
+# User-supplied source assets (compressed derivatives live in client/public/landing/)
+/images/
+/video/
 .env
 .env.*
 !.env.example

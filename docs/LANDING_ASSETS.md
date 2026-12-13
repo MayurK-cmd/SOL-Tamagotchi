@@ -1,15 +1,20 @@
 # Landing page assets — generate & drop in
 
-The landing page (signed-out home, `client/src/pages/SignIn.jsx`) is built
-entirely from in-code SVG habitats/sprites, so it works with **zero** extra
-assets. The three optional files below upgrade it when supplied — drop them
-into `client/public/landing/` with these exact names and the page picks them
-up automatically (each slot falls back to the SVG art until the file exists):
+**Status (2026-12-13): all three assets supplied and integrated.** The
+generated images arrived via `images/` and the trailer via `video/` at the
+repo root; compressed web derivatives live in `client/public/landing/`
+(`hero-art.webp` 176 KB, `duel-arena.webp` 180 KB, `demo.mp4` 4.3 MB @720p —
+originals ~20 MB each stay local in the gitignored drop folders). The
+landing page (signed-out home, `client/src/pages/SignIn.jsx`) is built
+entirely from in-code SVG habitats/sprites as fallback, so it also works
+with **zero** extra assets. Drop files into `client/public/landing/` with
+these exact names and the page picks them up automatically (each slot falls
+back to the SVG art until the file exists):
 
 | File | Used for | Fallback today |
 |---|---|---|
-| `hero-art.png` | Hero banner | SVG pond habitat + egg sprite |
-| `duel-arena.png` | Duel/escrow section | Two SVG habitats facing off |
+| `hero-art.webp` | Hero banner | SVG pond habitat + egg sprite |
+| `duel-arena.webp` | Duel/escrow section | Two SVG habitats facing off |
 | `demo.mp4` | "Watch it live" video | Fox habitat panel (no broken player) |
 
 Already supplied (copied from `docs/screenshots/`): `pet-page.png`,
@@ -24,7 +29,7 @@ video poster. No generation needed for those.
 > yellow #F2CB55 accents only, peaceful Tamagotchi handheld vibe,
 > no text, no letters, no watermark, no UI elements, no photorealism
 
-## 1. `hero-art.png` (1920×1080)
+## 1. `hero-art.webp` (1920×1080)
 
 Prompt:
 
@@ -41,7 +46,7 @@ yellow #F2CB55 accents only, peaceful Tamagotchi handheld vibe,
 no text, no letters, no watermark, no UI elements, no photorealism
 ```
 
-## 2. `duel-arena.png` (1600×900)
+## 2. `duel-arena.webp` (1600×900)
 
 Prompt:
 

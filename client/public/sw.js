@@ -3,7 +3,7 @@ self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data?.json() || {}; } catch {}
 
-  const title = data.title || 'Crypto Tamagotchi';
+  const title = data.title || 'Token Tots';
   const options = {
     body: data.body || 'Your pet needs you!',
     tag: data.tag || 'crypto-tama',
