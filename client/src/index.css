@@ -515,3 +515,45 @@ a { color: inherit; }
 .duel-result h2 { margin: 4px 0 8px; }
 .duel-log { max-height: 200px; overflow-y: auto; font-size: 0.82rem; line-height: 1.7; background: var(--screen); border: 2px solid var(--screen-ink); border-radius: 12px; padding: 10px 12px; color: var(--screen-ink); }
 .duel-meta { margin: 0; font-size: 0.75rem; opacity: 0.55; text-align: center; overflow-wrap: anywhere; }
+
+/* ---------- Landing page (signed-out home) ---------- */
+.landing { display: flex; flex-direction: column; gap: 28px; }
+.landing-h2 { margin: 0 0 12px; font-size: 20px; }
+.landing-kicker { font-size: 11px; letter-spacing: 0.08em; color: var(--muted-ink); margin: 0 0 4px; }
+.landing-hero { display: flex; flex-direction: column; }
+.landing-hero .habitat-scene { border-radius: 18px; }
+.landing-hero-art { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: 3px solid var(--ink); border-radius: 18px; background: var(--sky); }
+.landing-hero-card { margin-top: -56px; }
+.landing-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 14px 0 0; }
+.landing-grid-3 { display: grid; gap: 16px; grid-template-columns: 1fr; }
+.landing-grid-4 { display: grid; gap: 16px; grid-template-columns: 1fr; }
+.landing-grid-2 { display: grid; gap: 16px; grid-template-columns: 1fr; }
+@media (min-width: 760px) {
+  .landing-grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .landing-grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .landing-grid-2 { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 1100px) {
+  .landing-grid-4 { grid-template-columns: repeat(4, 1fr); }
+}
+.landing-species { display: flex; flex-direction: column; gap: 10px; }
+.landing-species .panel__hint { margin-bottom: 0; }
+.landing-duel { display: grid; gap: 16px; grid-template-columns: 1fr; }
+@media (min-width: 900px) {
+  .landing-duel { grid-template-columns: 1.1fr 1fr; align-items: start; }
+}
+.landing-steps { margin: 0 0 12px; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.55; }
+.landing-steps li::marker { font-family: var(--font-pixel); }
+.landing-contract { display: flex; flex-direction: column; gap: 12px; }
+.landing-arena-art { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: 3px solid var(--ink); border-radius: 14px; background: var(--sky); }
+.landing-contract-id { margin: 0; overflow-wrap: anywhere; }
+.landing-contract-id code { font-size: 13px; background: var(--screen); border: 1px solid var(--screen-ink); border-radius: 8px; padding: 4px 8px; display: inline-block; margin-top: 4px; }
+.landing-contract-links { display: flex; flex-wrap: wrap; gap: 10px; }
+.landing-video { width: 100%; aspect-ratio: 16 / 9; border: 3px solid var(--ink); border-radius: 18px; background: #000; }
+.landing-video-fallback { display: flex; flex-direction: column; gap: 10px; }
+.landing-video-fallback .panel__hint { margin-bottom: 0; text-align: center; }
+.landing-shot { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.landing-shot img { width: 100%; border: 2px solid var(--ink); border-radius: 12px; display: block; }
+.landing-shot figcaption { margin: 0; }
+.landing-footer { text-align: center; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.landing-footer .attribution { margin: 0; }
