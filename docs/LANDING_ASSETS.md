@@ -71,3 +71,63 @@ automatically and swaps the fallback panel for the player (poster =
 If you generate an AI B-roll clip instead, prompt: "cozy pixel-art meadow
 with a cat and fox pets bobbing idly, clouds drifting, 10 seconds, loopable,
 no text" — but prefer the real recording for the submission video link.
+
+---
+
+## Google Flow (Veo) prompt pack — 5-second scenes
+
+Flow clips max out around 5s, so the trailer is built as short locked-off
+scenes to stitch together (in Flow's editor, CapCut, or send the clips back
+and they'll be stitched into `demo.mp4`). Generate **2 takes per scene** and
+pick the steadiest — pixel art warps when the camera moves, so every prompt
+pins a **static camera**. Use **Frames/IImage-to-Video** where possible:
+generate the first frame with the image prompt, then paste the motion line.
+
+**Style suffix — append to EVERY prompt:**
+
+```
+cozy pixel-art game world, 16-bit aesthetic, crisp visible pixels, pastel
+palette: cyan sky #55C5D9, grass #B8D66E, dark green-grey outlines #293B36,
+pink and yellow accents only, cute whimsical Tamagotchi vibe, static locked-off
+camera, no text, no letters, no numbers, no watermark, no UI, no photorealism,
+avoid extra characters, avoid distorted limbs, avoid camera movement
+```
+
+### Scene 1 — Hero meadow (loopable ambience)
+
+Image: `wide pixel-art meadow, pond, pine trees, four small pets (orange cat, brown dog, green turtle, orange fox) standing in a row on the grass, cyan sky with pixel clouds`
+Motion: `pets idle-bob and blink gently, clouds drift slowly sideways, flowers and grass tufts sway, pond surface shimmers, leaves fall softly — calm loopable ambience`
+
+### Scene 2 — Egg hatch
+
+Image: `single cream pixel egg with orange spots sitting in grass flowers at the edge of a pond, centered, cyan sky`
+Motion: `egg wobbles side to side, a crack zigzags across the shell, shell pieces pop off and a tiny orange pixel cat bursts out shaking off shell bits, then bounces happily once`
+
+### Scene 3 — Feeding time
+
+Image: `happy orange pixel cat and brown pixel dog sitting on grass looking up at falling glowing gold coins, sparkles in the air`
+Motion: `gold coins rain down gently, pets munch with happy bobbing heads, small pixel hearts float up, sparkles twinkle — cute and gentle`
+
+### Scene 4 — Care & rest (optional beat before the duel)
+
+Image: `sleeping green pixel turtle under a big tree at dusk, pink pixel Z letters floating up, fireflies`
+Motion: `turtle breathes slowly in sleep, Z letters float up and fade, fireflies blink, tree leaves sway very gently`
+
+### Scene 5 — Duel clash (signature shot)
+
+Image: `split scene: orange pixel cat in sunny meadow on the left facing an orange fox in a moonlit rocky wasteland on the right, full moon, glowing pixel trophy cup floating between them`
+Motion: `cat and fox playfully dash toward each other, meet in the middle with a starburst pixel impact sparkle, bounce back to their starting spots bouncing in battle stances — playful sparring, never violent, no damage`
+
+### Scene 6 — Victory
+
+Image: `happy orange pixel fox holding a gold pixel trophy overhead on a rocky hill under full moon, confetti pixels in the air`
+Motion: `fox bounces joyfully holding the trophy up, pixel confetti rains down, stars sparkle — celebratory loopable victory dance`
+
+### Assembly
+
+Stitch order: **1 → 2 → 3 → 5 → 6** (insert 4 before 5 for a calmer beat) =
+25–30s trailer. Export 1080p MP4 named `demo.mp4` into
+`client/public/landing/`, or send the individual `scene1.mp4`…`scene6.mp4`
+clips and they will be stitched + pushed. Keep total length short — the
+3-minute submission video should still be a real screen recording (§3
+above); this generated trailer is for the landing page slot.
