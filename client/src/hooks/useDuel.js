@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
+import { wsUrl } from '../lib/api.js';
 
 // Shared WebSocket connection for duel + pet messages.
 // A singleton WS per page so both useLivePet and useDuel can share it.
@@ -24,8 +25,7 @@ export function useDuel(matchId) {
   useEffect(() => {
     if (!matchId) return;
 
-    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const sock = new WebSocket(`${proto}//${window.location.host}/ws`);
+    const sock = new WebSocket(wsUrl());
     ws.current = sock;
 
     sock.onopen = () => {

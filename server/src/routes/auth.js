@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import cookieParser from 'cookie-parser';
+import { config } from '../config.js';
 import { createNonce, verifyWallet, signMessageText } from '../services/authService.js';
 
 export const authRouter = Router();
@@ -26,7 +27,8 @@ authRouter.post('/auth/verify', async (req, res) => {
   if (!result.ok) return res.status(401).json({ error: result.error });
   res.cookie('token', result.token, {
     httpOnly: true,
-    sameSite: 'lax',
+    sameSite: config.auth.cookieSameSite,
+    secure: config.auth.cookieSameSite === 'none',
     maxAge: 7 * 24 * 3600 * 1000
   });
   res.json({ ok: true, wallet: result.user.wallet });
@@ -34,6 +36,10 @@ authRouter.post('/auth/verify', async (req, res) => {
 
 // Sign out: clear the session cookie. Safe to call when not signed in.
 authRouter.post('/auth/logout', (req, res) => {
-  res.clearCookie('token', { httpOnly: true, sameSite: 'lax' });
+  res.clearCookie('token', {
+    httpOnly: true,
+    sameSite: config.auth.cookieSameSite,
+    secure: config.auth.cookieSameSite === 'none'
+  });
   res.json({ ok: true });
 });

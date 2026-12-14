@@ -50,7 +50,12 @@ export const config = {
     searchTtlMs: 10 * 60 * 1000
   },
   auth: {
-    nonceTtlMs: 5 * 60 * 1000
+    nonceTtlMs: 5 * 60 * 1000,
+    // Session cookie SameSite. 'lax' for same-origin deploys; set
+    // COOKIE_SAMESITE=none when the client is hosted on a different origin
+    // than the server (e.g. Vercel frontend + Render backend) so browsers
+    // send the cookie on cross-site fetch/WebSocket calls (secure forced).
+    cookieSameSite: process.env.COOKIE_SAMESITE || 'lax'
   },
   demo: {
     enabled: process.env.DEMO_MODE === 'true',

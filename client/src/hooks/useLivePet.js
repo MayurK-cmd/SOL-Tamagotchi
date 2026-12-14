@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { API_BASE, wsUrl } from '../lib/api.js';
 
 // Live pet state over the WebSocket (5s push). Falls back to HTTP polling
 // if the socket can't connect. Returns { pet, connected, refresh }.
@@ -10,7 +11,7 @@ export function useLivePet(petId, initialPet) {
 
   async function refresh() {
     try {
-      const res = await fetch(`/api/pets/${petId}`, { credentials: 'include' });
+      const res = await fetch(`${API_BASE}/api/pets/${petId}`, { credentials: 'include' });
       const data = await res.json();
       if (data.pet) setPet(data.pet);
       if (data.away) setAway(data.away);
@@ -22,8 +23,7 @@ export function useLivePet(petId, initialPet) {
   useEffect(() => {
     if (!petId) return;
     refresh();
-    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const ws = new WebSocket(`${proto}//${window.location.host}/ws`);
+    const ws = new WebSocket(wsUrl());
 
     ws.onopen = () => {
       setConnected(true);
