@@ -1,0 +1,36 @@
+# Render blueprint for Token Tots (single Docker web service).
+# Docs: https://render.com/docs/blueprint-spec
+# Secrets use sync:false / generateValue — fill them in the Render dashboard,
+# never commit real values. See docs/DEPLOY.md for the full runbook.
+services:
+  - type: web
+    name: token-tots
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SERVE_CLIENT
+        value: "true"
+      - key: SOLANA_RPC_URL
+        value: https://api.devnet.solana.com
+      - key: DUEL_PROGRAM_ID
+        value: CM6nwimrXLZdARcuHhRxKTCLBRtx6p62ayWsBoFHrxzY
+      - key: COINGECKO_BASE_URL
+        value: https://api.coingecko.com/api/v3
+      # Set CLIENT_ORIGIN to https://token-tots.onrender.com after first deploy.
+      - key: CLIENT_ORIGIN
+        value: https://token-tots.onrender.com
+      # Secrets — set in dashboard (sync: false = never taken from the repo):
+      - key: MONGODB_URI
+        sync: false
+      - key: COINGECKO_API_KEY
+        sync: false
+      - key: DUEL_AUTHORITY_KEYPAIR
+        sync: false
+      - key: DUEL_TREASURY_WALLET
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true

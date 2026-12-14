@@ -1,0 +1,14 @@
+.git
+**/node_modules
+client/dist
+target
+images
+video
+docs
+programs
+tests
+scripts
+.env
+**/.env
+*.log
+rustc-ice-*.txt
