@@ -240,7 +240,7 @@ export default function SignIn({ reload }) {
         <Attribution />
         <p className="panel__hint">
           Built for the Superteam Earn Long Tail hackathon ·{' '}
-          <a href="https://github.com/MayurK-cmd/SOL-Tamagotchi" target="_blank" rel="noreferrer">GitHub repo</a> ·{' '}
+          <a href="https://github.com/MayurK-cmd/token-tots" target="_blank" rel="noreferrer">GitHub repo</a> ·{' '}
           <a href={EXPLORER_PROGRAM} target="_blank" rel="noreferrer">Escrow program (devnet)</a>
         </p>
       </footer>

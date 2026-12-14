@@ -7,7 +7,7 @@
 
 | Thing | Status / where it comes from |
 |---|---|
-| GitHub repo | ✅ `MayurK-cmd/SOL-Tamagotchi`, `main` pushed |
+| GitHub repo | ✅ `MayurK-cmd/token-tots`, `main` pushed |
 | Hosting account | ⬜ Create Render account (or Railway/Fly — same Dockerfile works). Free tier spins down after ~15 min idle: fine for testing, upgrade to a paid plan or add a keep-warm ping for demo day |
 | MongoDB Atlas | ⬜ Cluster exists (URI in your local `server/.env`). From the host it must be reachable: **Atlas → Network Access → Add IP `0.0.0.0/0`** (demo) — connections from this dev machine failed the TLS handshake, which is exactly this whitelist issue. DB user/password from Atlas console |
 | CoinGecko API key | ✅ in local `server/.env` → copy value into host env |

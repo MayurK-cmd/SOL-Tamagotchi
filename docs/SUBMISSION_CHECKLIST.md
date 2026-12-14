@@ -1,7 +1,7 @@
 # Submission checklist — Superteam Earn "Long Tail" (deadline Dec 15, 2026)
 
 Hackathon brief: https://superteam.fun/earn/hackathon/long-tail · Build window Dec 1–15 · Results Dec 22.
-Project: Token Tots (Consumer track) · Repo: github.com/MayurK-cmd/SOL-Tamagotchi · Program (devnet): `CM6nwimrXLZdARcuHhRxKTCLBRtx6p62ayWsBoFHrxzY`
+Project: Token Tots (Consumer track) · Repo: github.com/MayurK-cmd/token-tots · Program (devnet): `CM6nwimrXLZdARcuHhRxKTCLBRtx6p62ayWsBoFHrxzY`
 
 ## Verdict
 
